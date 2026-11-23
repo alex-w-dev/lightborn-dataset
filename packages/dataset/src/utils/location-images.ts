@@ -59,9 +59,9 @@ export function getLocationImageById(
   return CATALOG.find((row) => row.id === id);
 }
 
-/** Относительный ключ в CDN/S3: `img/locations/{id}/512.jpg`. */
+/** Относительный ключ в CDN/S3: `img/locations/{id}/original.jpg` (полный кадр карты). */
 export function locationImageObjectKey(fileOrId: string): string {
   const byId = getLocationImageById(fileOrId);
   const id = byId?.id ?? locationAssetId(fileOrId);
-  return imgAssetKey("locations", id, 512);
+  return imgAssetKey("locations", id, "original");
 }

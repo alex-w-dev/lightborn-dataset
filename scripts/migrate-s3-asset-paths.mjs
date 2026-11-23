@@ -114,10 +114,15 @@ async function mapPool(items, concurrency, fn) {
 async function ensureImgVariants(client, bucket, kind, id, sourceBuf) {
   const jpegOpts = { quality: 90 };
   const original = await sharp(sourceBuf).jpeg(jpegOpts).toBuffer();
-  const jpeg512 = await sharp(original)
-    .resize(512, 512, { fit: "cover" })
-    .jpeg(jpegOpts)
-    .toBuffer();
+  // Карты локаций: 512.jpg = полный кадр (как original), без square cover —
+  // иначе canvas растягивает квадрат в width×height и ломает пропорции/зоны.
+  const jpeg512 =
+    kind === "locations"
+      ? original
+      : await sharp(original)
+          .resize(512, 512, { fit: "cover" })
+          .jpeg(jpegOpts)
+          .toBuffer();
   const jpeg64 = await sharp(original)
     .resize(64, 64, { fit: "cover" })
     .jpeg(jpegOpts)

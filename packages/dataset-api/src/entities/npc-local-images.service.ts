@@ -29,7 +29,7 @@ const DEFAULT_NPC_SD_NEGATIVE_PROMPT =
 export class AdminNpcLocalImagesService {
   private readonly originalScreenshotsDir: string | null;
   private readonly localImagesDir: string;
-  private readonly sdClient: AxiosInstance;
+  private readonly sdClient: AxiosInstance | null;
   private readonly sdSteps: number;
   private readonly sdCfgScale: number;
   private readonly sdSamplerName?: string;
@@ -47,11 +47,13 @@ export class AdminNpcLocalImagesService {
     this.localImagesDir = this.readRequiredDir('NPC_LOCAL_IMAGES_DIR', () =>
       defaultNpcGeneratedDir(),
     );
-    const stableUrl = this.requireStableDiffusionUrl();
-    this.sdClient = axios.create({
-      baseURL: `${stableUrl}/sdapi/v1`,
-      timeout: 180_000,
-    });
+    const stableUrl = this.readStableDiffusionUrl();
+    this.sdClient = stableUrl
+      ? axios.create({
+          baseURL: `${stableUrl}/sdapi/v1`,
+          timeout: 180_000,
+        })
+      : null;
     this.sdSteps = this.readNumber('SD_NPC_STEPS', DEFAULT_NPC_SD_STEPS);
     this.sdCfgScale = this.readNumber(
       'SD_NPC_CFG_SCALE',
@@ -110,6 +112,7 @@ export class AdminNpcLocalImagesService {
   }): Promise<{ ok: true; source: 'txt2img' }> {
     const id = params.id;
     this.assertPositiveNpcId(id);
+    const sdClient = this.requireSdClient();
     const prompt = String(params.prompt ?? '').trim();
     if (!prompt) {
       throw new BadRequestException('Prompt is required');
@@ -135,7 +138,7 @@ export class AdminNpcLocalImagesService {
       };
     }
 
-    const { data } = await this.sdClient.post<SdResponse>('/txt2img', payload);
+    const { data } = await sdClient.post<SdResponse>('/txt2img', payload);
     const imageBase64 = data?.images?.[0];
     if (!imageBase64 || typeof imageBase64 !== 'string') {
       throw new InternalServerErrorException(
@@ -193,17 +196,21 @@ export class AdminNpcLocalImagesService {
     return path.resolve(defaultPath());
   }
 
-  private requireStableDiffusionUrl(): string {
+  private readStableDiffusionUrl(): string | null {
     const raw = this.configService.get<string>('STABLE_DIFFUSSION_URL');
     const normalized = String(raw ?? '')
       .trim()
       .replace(/\/+$/, '');
-    if (!normalized) {
-      throw new InternalServerErrorException(
-        'STABLE_DIFFUSSION_URL is not configured',
+    return normalized || null;
+  }
+
+  private requireSdClient(): AxiosInstance {
+    if (!this.sdClient) {
+      throw new BadRequestException(
+        'Stable Diffusion is not configured (STABLE_DIFFUSSION_URL)',
       );
     }
-    return normalized;
+    return this.sdClient;
   }
 
   private readNumber(name: string, fallback: number): number {

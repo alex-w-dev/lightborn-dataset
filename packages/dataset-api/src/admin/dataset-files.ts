@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { promises as fs } from "fs";
 import { readFileSync } from "fs";
-import { parseBackgroundsFile } from "@l-fight/dataset";
+import { parseBackgroundsFile, parseSpritesFile } from "@l-fight/dataset";
 import { assetGeneratedFile } from "../paths";
 
 /** Общие ассеты. */
@@ -16,6 +16,7 @@ export const ADMIN_ASSET_DATASET_FILES: Record<string, string> = {
   "game-icons-rename-map": "game-icons-rename-map.json",
   sfx: "sfx.json",
   music: "music.json",
+  sprites: "sprites.json",
 };
 
 export const ADMIN_RAW_DATASET_FILES: Record<string, string> = {
@@ -28,6 +29,7 @@ export const ADMIN_WRITABLE_DATASET_RESOURCES = new Set<string>([
   "location-images",
   "sfx",
   "music",
+  "sprites",
 ]);
 
 export function resolveDatasetFilePath(resource: string): string {
@@ -76,6 +78,15 @@ export function validateWritableBody(resource: string, body: unknown): unknown {
     } catch (error) {
       throw new BadRequestException(
         error instanceof Error ? error.message : "Invalid backgrounds",
+      );
+    }
+  }
+  if (resource === "sprites") {
+    try {
+      return parseSpritesFile(body);
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : "Invalid sprites",
       );
     }
   }

@@ -61,3 +61,49 @@ export interface LocationImage {
   file: string;
   description: string;
 }
+
+/** Запись в sprites.json (S3 `sprites/{id}/atlas.png` + `sheet.json`). */
+export interface SpriteAsset {
+  id: string;
+  description: string;
+}
+
+/** Кадр в редакторе (координаты на атласе, anchor в пикселях внутри rect). */
+export type SpriteEditorFrame = {
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  anchor: { x: number; y: number };
+};
+
+/** Анимация в редакторе. */
+export type SpriteEditorAnimation = {
+  name: string;
+  frames: string[];
+  w: number;
+  h: number;
+  anchor: { x: number; y: number };
+};
+
+/** Кадр в Pixi-совместимом sheet.json. */
+export type SpriteSheetFrameData = {
+  frame: { x: number; y: number; w: number; h: number };
+  rotated: boolean;
+  trimmed: boolean;
+  anchor?: { x: number; y: number };
+  sourceSize?: { w: number; h: number };
+  spriteSourceSize?: { x: number; y: number };
+};
+
+/** Pixi-совместимый spritesheet JSON. */
+export type SpriteSheetData = {
+  frames: Record<string, SpriteSheetFrameData>;
+  meta: {
+    image: string;
+    size: { w: number; h: number };
+    scale: string;
+  };
+  animations?: Record<string, string[]>;
+};

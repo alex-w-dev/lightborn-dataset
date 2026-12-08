@@ -1,6 +1,6 @@
 /** Публичный контракт ключей S3: `{media}/{kind}/{id}/{size}.{ext}`. */
 
-export type AssetMedia = "img" | "music" | "sfx";
+export type AssetMedia = "img" | "music" | "sfx" | "sprites";
 
 export type ImgKind =
   | "items"
@@ -75,6 +75,26 @@ export function sfxAssetKey(id: string): string {
 
 export function sfxCatalogKey(): string {
   return "sfx/catalog.json";
+}
+
+export function spriteAssetPrefix(id: string): string {
+  return `sprites/${id}/`;
+}
+
+export function spriteAtlasKey(id: string): string {
+  return `${spriteAssetPrefix(id)}atlas.png`;
+}
+
+export function spriteSheetKey(id: string): string {
+  return `${spriteAssetPrefix(id)}sheet.json`;
+}
+
+/** Из `sprites/{id}/atlas.png` или `…/sheet.json`. */
+export function spriteIdFromAssetKey(key: string): string | null {
+  const m = /^sprites\/([^/]+)\/(atlas\.png|sheet\.json)$/.exec(
+    String(key ?? "").trim(),
+  );
+  return m?.[1] ?? null;
 }
 
 /** Id фона из catalog id или имени файла `login.jpeg` → `login`. */

@@ -22,7 +22,8 @@ type SearchType =
   | "locations"
   | "backgrounds"
   | "sfx"
-  | "music";
+  | "music"
+  | "sprites";
 
 type SearchHit = {
   type: SearchType;
@@ -40,6 +41,7 @@ const TYPE_OPTIONS: Array<{ type: SearchType; label: string }> = [
   { type: "backgrounds", label: "backgrounds" },
   { type: "sfx", label: "sfx" },
   { type: "music", label: "music" },
+  { type: "sprites", label: "sprites" },
 ];
 
 const TYPE_HREF: Record<SearchType, (id: string) => string> = {
@@ -59,6 +61,7 @@ const TYPE_HREF: Record<SearchType, (id: string) => string> = {
     const trackId = id.slice(slash + 1);
     return `/music?wave=${encodeURIComponent(wave)}&q=${encodeURIComponent(trackId)}`;
   },
+  sprites: (id) => `/sprites/${encodeURIComponent(id)}`,
 };
 
 const TYPE_LABEL = Object.fromEntries(

@@ -9,7 +9,8 @@ export type DatasetSearchType =
   | "locations"
   | "backgrounds"
   | "sfx"
-  | "music";
+  | "music"
+  | "sprites";
 
 export type DatasetSearchHit = {
   type: DatasetSearchType;
@@ -35,6 +36,7 @@ const ALL_TYPES: DatasetSearchType[] = [
   "backgrounds",
   "sfx",
   "music",
+  "sprites",
 ];
 
 /** Admin `locations` ↔ embeddings `location-images`. */
@@ -227,6 +229,23 @@ export class DatasetSearchService implements OnModuleInit {
         title: id,
         text,
         haystack: `${wave} ${id} ${text}`.toLowerCase(),
+      });
+    }
+
+    const sprites = asArray<{
+      id?: string;
+      description?: string;
+    }>(this.safeRead("sprites.json"));
+    for (const row of sprites) {
+      const id = String(row.id ?? "").trim();
+      if (!id) continue;
+      const text = String(row.description ?? "").trim();
+      rows.push({
+        type: "sprites",
+        id,
+        title: id,
+        text,
+        haystack: `${id} ${text}`.toLowerCase(),
       });
     }
 

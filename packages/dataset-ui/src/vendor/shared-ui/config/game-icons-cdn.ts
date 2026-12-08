@@ -5,6 +5,8 @@ import {
   musicAssetKey,
   sfxAssetKey,
   sfxCatalogKey,
+  spriteAtlasKey,
+  spriteSheetKey,
   type ImgKind,
   type ImgSize,
   type MusicWaveKind,
@@ -58,10 +60,17 @@ export function assetUrl(params: {
   cacheBust?: number;
 }): string;
 export function assetUrl(params: {
-  media: "img" | "music" | "sfx";
+  media: "sprites";
+  id: string;
+  file?: "atlas" | "sheet";
+  cacheBust?: number;
+}): string;
+export function assetUrl(params: {
+  media: "img" | "music" | "sfx" | "sprites";
   kind?: ImgKind | MusicWaveKind;
   id: string | number;
   size?: ImgSize | "original";
+  file?: "atlas" | "sheet";
   cacheBust?: number;
 }): string {
   if (params.media === "img") {
@@ -76,7 +85,21 @@ export function assetUrl(params: {
     const key = musicAssetKey(params.kind as MusicWaveKind, String(params.id));
     return buildPublicAssetUrl(key, params.cacheBust);
   }
+  if (params.media === "sprites") {
+    const id = String(params.id);
+    const key =
+      params.file === "sheet" ? spriteSheetKey(id) : spriteAtlasKey(id);
+    return buildPublicAssetUrl(key, params.cacheBust);
+  }
   return buildPublicAssetUrl(sfxAssetKey(String(params.id)), params.cacheBust);
+}
+
+export function spriteAtlasUrl(id: string, cacheBust?: number): string {
+  return assetUrl({ media: "sprites", id, file: "atlas", cacheBust });
+}
+
+export function spriteSheetUrl(id: string, cacheBust?: number): string {
+  return assetUrl({ media: "sprites", id, file: "sheet", cacheBust });
 }
 
 export function itemIconUrl(

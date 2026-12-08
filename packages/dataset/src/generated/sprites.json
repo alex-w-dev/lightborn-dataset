@@ -1,0 +1,34 @@
+[
+  {
+    "id": "spr_blood_moon_tower",
+    "description": "Blood Moon Tower building spritesheet. Animation: Idle loop. Dark fantasy castle tower."
+  },
+  {
+    "id": "spr_catapult",
+    "description": "Siege catapult unit spritesheet. Animations focused on Attack/firing sequence. Fantasy artillery, side-view."
+  },
+  {
+    "id": "spr_dark_wizard",
+    "description": "Dark wizard warrior spritesheet. Animations: Idle, Run, Attack-1, Attack-2, Death. Dark fantasy mage, side-view."
+  },
+  {
+    "id": "spr_debufs",
+    "description": "Status effect / debuff VFX spritesheet. Multiple effect animations (Born, Light, etc.) for combat overlays."
+  },
+  {
+    "id": "spr_fire_worm",
+    "description": "Fire worm / dragon worm warrior spritesheet. Animations include Idle, Run, Attack, Death, FireBall. Side-view fantasy unit."
+  },
+  {
+    "id": "spr_huntress",
+    "description": "Huntress archer warrior spritesheet. Animations: Idle, Run, Attack, Death. Female fantasy ranger, side-view."
+  },
+  {
+    "id": "spr_knight",
+    "description": "Fantasy knight warrior spritesheet. Animations: Idle, Run, Attack-1, Attack-2, Dead. Side-view 2D character for RTS/arena."
+  },
+  {
+    "id": "spr_wizard",
+    "description": "Wizard mage warrior spritesheet. Animations: Idle, Run, Attack, Cast, Death. Fantasy spellcaster, side-view."
+  }
+]

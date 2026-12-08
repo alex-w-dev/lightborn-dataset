@@ -10,4 +10,5 @@ export * from "./utils/location-images";
 export * from "./utils/promptLookup";
 export * from "./utils/resolve-game-icon-legacy-ref";
 export * from "./utils/select-next-after-removal";
+export * from "./utils/sprites";
 export * from "./utils/square-crop-rect";

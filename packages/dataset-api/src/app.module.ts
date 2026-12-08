@@ -24,6 +24,8 @@ import { AdminMusicService } from "./music/music-admin.service";
 import { MusicCatalogService } from "./music/music-catalog.service";
 import { BackgroundsController } from "./backgrounds/backgrounds.controller";
 import { AdminBackgroundsService } from "./backgrounds/backgrounds-admin.service";
+import { SpritesController } from "./sprites/sprites.controller";
+import { AdminSpritesService } from "./sprites/sprites-admin.service";
 
 @Module({
   imports: [
@@ -43,6 +45,7 @@ import { AdminBackgroundsService } from "./backgrounds/backgrounds-admin.service
     EntityLocalImagesController,
     MusicController,
     BackgroundsController,
+    SpritesController,
   ],
   providers: [
     CatalogsService,
@@ -59,6 +62,7 @@ import { AdminBackgroundsService } from "./backgrounds/backgrounds-admin.service
     MusicCatalogService,
     AdminMusicService,
     AdminBackgroundsService,
+    AdminSpritesService,
   ],
 })
 export class AppModule {}

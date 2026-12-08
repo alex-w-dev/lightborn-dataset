@@ -18,6 +18,7 @@ export const ASSET_TYPES = [
   "location-images",
   "sfx",
   "music",
+  "sprites",
 ];
 
 function readJson(name) {
@@ -114,6 +115,15 @@ export function loadAssetDocs() {
       id: `${wave}/${id}`,
       text: String(row?.description ?? "").trim(),
       meta: { wave, trackId: id },
+    });
+  }
+  for (const row of asArray(readJson("sprites.json"))) {
+    const id = String(row?.id ?? "").trim();
+    if (!id) continue;
+    docs.push({
+      type: "sprites",
+      id,
+      text: String(row?.description ?? "").trim(),
     });
   }
 

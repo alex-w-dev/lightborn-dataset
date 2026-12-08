@@ -153,4 +153,31 @@ export const datasetAdminApi = {
     form.append("file", file);
     return api.post(`/admin/backgrounds/${encodeURIComponent(id)}`, form);
   },
+  listSpritesS3: () => api.get<{ files: string[] }>("/admin/sprites/s3"),
+  createSprite: (body: { id: string; description?: string }) =>
+    api.post<{ ok: true; sprite: { id: string; description: string } }>(
+      "/admin/sprites",
+      body,
+    ),
+  uploadSpriteAtlas: (id: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api.post(
+      `/admin/sprites/${encodeURIComponent(id)}/atlas`,
+      form,
+    );
+  },
+  getSpriteSheet: (id: string) =>
+    api.get<{ sheet: unknown | null }>(
+      `/admin/sprites/${encodeURIComponent(id)}/sheet`,
+    ),
+  putSpriteSheet: (id: string, sheet: unknown) =>
+    api.put<{ ok: true; id: string; animations: string[] }>(
+      `/admin/sprites/${encodeURIComponent(id)}/sheet`,
+      sheet,
+    ),
+  deleteSprite: (id: string) =>
+    api.delete<{ ok: true; id: string }>(
+      `/admin/sprites/${encodeURIComponent(id)}`,
+    ),
 };

@@ -50,6 +50,9 @@ playwright/.cache/
 
 # Local scratch / smoke artifacts
 tmp/
+# Скачанные/собранные спрайты перед заливкой в S3 (не коммитить)
+_tmp_sprites/
+tmp/sprites/
 
 # Полный бэкап S3-бакета
 /s3-backup/

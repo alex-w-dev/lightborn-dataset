@@ -1,5 +1,13 @@
 [
   {
+    "id": "spr_angav_horse",
+    "description": "AnGav Medieval Pixel horse, side-view. Source: https://kiendko.itch.io/medieval-pixel-knight"
+  },
+  {
+    "id": "spr_angav_knight",
+    "description": "AnGav Medieval Pixel knight (mounted), side-view. Source: https://kiendko.itch.io/medieval-pixel-knight"
+  },
+  {
     "id": "spr_blood_moon_tower",
     "description": "Blood Moon Tower building spritesheet. Animation: Idle loop. Dark fantasy castle tower."
   },
@@ -22,6 +30,14 @@
   {
     "id": "spr_huntress",
     "description": "Huntress archer warrior spritesheet. Animations: Idle, Run, Attack, Death. Female fantasy ranger, side-view."
+  },
+  {
+    "id": "spr_klopy_horseman",
+    "description": "klopy123 Pixel Medieval Horseman, side-view. Source: https://klopy123.itch.io/pixel-medival-sprites"
+  },
+  {
+    "id": "spr_klopy_knight",
+    "description": "klopy123 Pixel Medieval Knight (foot), side-view. Source: https://klopy123.itch.io/pixel-medival-sprites"
   },
   {
     "id": "spr_knight",

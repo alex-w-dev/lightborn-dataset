@@ -5,12 +5,15 @@ import {
   musicAssetKey,
   sfxAssetKey,
   sfxCatalogKey,
+  puppetAtlasKey,
+  puppetJsonKey,
   spriteAtlasKey,
   spriteSheetKey,
   type ImgKind,
   type ImgSize,
   type MusicWaveKind,
 } from "@l-fight/dataset";
+
 
 /** Публичный CDN бакет `lfm`. */
 export const GAME_ICONS_CDN_BASE = "https://storage.yandexcloud.net/lfm";
@@ -66,11 +69,17 @@ export function assetUrl(params: {
   cacheBust?: number;
 }): string;
 export function assetUrl(params: {
-  media: "img" | "music" | "sfx" | "sprites";
+  media: "puppets";
+  id: string;
+  file?: "atlas" | "puppet";
+  cacheBust?: number;
+}): string;
+export function assetUrl(params: {
+  media: "img" | "music" | "sfx" | "sprites" | "puppets";
   kind?: ImgKind | MusicWaveKind;
   id: string | number;
   size?: ImgSize | "original";
-  file?: "atlas" | "sheet";
+  file?: "atlas" | "sheet" | "puppet";
   cacheBust?: number;
 }): string {
   if (params.media === "img") {
@@ -91,6 +100,12 @@ export function assetUrl(params: {
       params.file === "sheet" ? spriteSheetKey(id) : spriteAtlasKey(id);
     return buildPublicAssetUrl(key, params.cacheBust);
   }
+  if (params.media === "puppets") {
+    const id = String(params.id);
+    const key =
+      params.file === "puppet" ? puppetJsonKey(id) : puppetAtlasKey(id);
+    return buildPublicAssetUrl(key, params.cacheBust);
+  }
   return buildPublicAssetUrl(sfxAssetKey(String(params.id)), params.cacheBust);
 }
 
@@ -100,6 +115,14 @@ export function spriteAtlasUrl(id: string, cacheBust?: number): string {
 
 export function spriteSheetUrl(id: string, cacheBust?: number): string {
   return assetUrl({ media: "sprites", id, file: "sheet", cacheBust });
+}
+
+export function puppetAtlasUrl(id: string, cacheBust?: number): string {
+  return assetUrl({ media: "puppets", id, file: "atlas", cacheBust });
+}
+
+export function puppetJsonUrl(id: string, cacheBust?: number): string {
+  return assetUrl({ media: "puppets", id, file: "puppet", cacheBust });
 }
 
 export function itemIconUrl(

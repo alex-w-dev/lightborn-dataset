@@ -19,7 +19,9 @@ export const ASSET_TYPES = [
   "sfx",
   "music",
   "sprites",
+  "puppets",
 ];
+
 
 function readJson(name) {
   try {
@@ -126,9 +128,19 @@ export function loadAssetDocs() {
       text: String(row?.description ?? "").trim(),
     });
   }
+  for (const row of asArray(readJson("puppets.json"))) {
+    const id = String(row?.id ?? "").trim();
+    if (!id) continue;
+    docs.push({
+      type: "puppets",
+      id,
+      text: String(row?.description ?? "").trim(),
+    });
+  }
 
   return docs;
 }
+
 
 export function contentHash(text) {
   return createHash("sha1").update(text).digest("hex");

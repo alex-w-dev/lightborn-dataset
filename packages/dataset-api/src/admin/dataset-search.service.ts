@@ -10,7 +10,9 @@ export type DatasetSearchType =
   | "backgrounds"
   | "sfx"
   | "music"
-  | "sprites";
+  | "sprites"
+  | "puppets";
+
 
 export type DatasetSearchHit = {
   type: DatasetSearchType;
@@ -37,7 +39,9 @@ const ALL_TYPES: DatasetSearchType[] = [
   "sfx",
   "music",
   "sprites",
+  "puppets",
 ];
+
 
 /** Admin `locations` ↔ embeddings `location-images`. */
 function toEmbeddingType(type: DatasetSearchType): string {
@@ -249,7 +253,25 @@ export class DatasetSearchService implements OnModuleInit {
       });
     }
 
+    const puppets = asArray<{
+      id?: string;
+      description?: string;
+    }>(this.safeRead("puppets.json"));
+    for (const row of puppets) {
+      const id = String(row.id ?? "").trim();
+      if (!id) continue;
+      const text = String(row.description ?? "").trim();
+      rows.push({
+        type: "puppets",
+        id,
+        title: id,
+        text,
+        haystack: `${id} ${text}`.toLowerCase(),
+      });
+    }
+
     this.rows = rows;
+
     this.builtAt = new Date().toISOString();
     return { count: rows.length, builtAt: this.builtAt };
   }

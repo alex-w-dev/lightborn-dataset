@@ -18,8 +18,10 @@ import AdminSfx from "./admin/AdminSfx";
 import AdminDatasetSearch from "./admin/AdminDatasetSearch";
 import AdminSprites from "./admin/AdminSprites";
 import AdminSpriteEditor from "./admin/AdminSpriteEditor";
+import AdminPuppets from "./admin/AdminPuppets";
+import AdminPuppetEditor from "./admin/AdminPuppetEditor";
 
-/** Nav = S3 kinds: img/{kind} + music + sfx + sprites. */
+/** Nav = S3 kinds: img/{kind} + music + sfx + sprites + puppets. */
 const ASSET_NAV = [
   { to: "/search", label: "Поиск" },
   { to: "/items", label: "items" },
@@ -33,8 +35,10 @@ const ASSET_NAV = [
   { to: "/music", label: "music" },
   { to: "/sfx", label: "sfx" },
   { to: "/sprites", label: "sprites" },
+  { to: "/puppets", label: "puppets" },
   { to: "/icon-retouch", label: "icon-retouch" },
 ] as const;
+
 
 export function App() {
   const { pathname } = useLocation();
@@ -124,7 +128,10 @@ export function App() {
           <Route path="/sfx" element={<AdminSfx />} />
           <Route path="/sprites" element={<AdminSprites />} />
           <Route path="/sprites/:id" element={<AdminSpriteEditor />} />
+          <Route path="/puppets" element={<AdminPuppets />} />
+          <Route path="/puppets/:id" element={<AdminPuppetEditor />} />
           <Route path="/icon-retouch" element={<AdminIconRetouch />} />
+
           <Route path="/game-icons" element={<Navigate to="/items" replace />} />
           <Route
             path="/monster-images"

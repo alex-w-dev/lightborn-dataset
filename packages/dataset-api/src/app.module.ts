@@ -26,6 +26,8 @@ import { BackgroundsController } from "./backgrounds/backgrounds.controller";
 import { AdminBackgroundsService } from "./backgrounds/backgrounds-admin.service";
 import { SpritesController } from "./sprites/sprites.controller";
 import { AdminSpritesService } from "./sprites/sprites-admin.service";
+import { PuppetsController } from "./puppets/puppets.controller";
+import { AdminPuppetsService } from "./puppets/puppets-admin.service";
 
 @Module({
   imports: [
@@ -46,6 +48,7 @@ import { AdminSpritesService } from "./sprites/sprites-admin.service";
     MusicController,
     BackgroundsController,
     SpritesController,
+    PuppetsController,
   ],
   providers: [
     CatalogsService,
@@ -63,6 +66,8 @@ import { AdminSpritesService } from "./sprites/sprites-admin.service";
     AdminMusicService,
     AdminBackgroundsService,
     AdminSpritesService,
+    AdminPuppetsService,
   ],
 })
 export class AppModule {}
+

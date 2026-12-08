@@ -180,4 +180,32 @@ export const datasetAdminApi = {
     api.delete<{ ok: true; id: string }>(
       `/admin/sprites/${encodeURIComponent(id)}`,
     ),
+  listPuppetsS3: () => api.get<{ files: string[] }>("/admin/puppets/s3"),
+  createPuppet: (body: { id: string; description?: string }) =>
+    api.post<{ ok: true; puppet: { id: string; description: string } }>(
+      "/admin/puppets",
+      body,
+    ),
+  uploadPuppetAtlas: (id: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api.post(
+      `/admin/puppets/${encodeURIComponent(id)}/atlas`,
+      form,
+    );
+  },
+  getPuppetJson: (id: string) =>
+    api.get<{ puppet: unknown | null }>(
+      `/admin/puppets/${encodeURIComponent(id)}/puppet`,
+    ),
+  putPuppetJson: (id: string, puppet: unknown) =>
+    api.put<{ ok: true; id: string; animations: string[] }>(
+      `/admin/puppets/${encodeURIComponent(id)}/puppet`,
+      puppet,
+    ),
+  deletePuppet: (id: string) =>
+    api.delete<{ ok: true; id: string }>(
+      `/admin/puppets/${encodeURIComponent(id)}`,
+    ),
 };
+

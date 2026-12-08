@@ -1,6 +1,6 @@
 /** Публичный контракт ключей S3: `{media}/{kind}/{id}/{size}.{ext}`. */
 
-export type AssetMedia = "img" | "music" | "sfx" | "sprites";
+export type AssetMedia = "img" | "music" | "sfx" | "sprites" | "puppets";
 
 export type ImgKind =
   | "items"
@@ -92,6 +92,26 @@ export function spriteSheetKey(id: string): string {
 /** Из `sprites/{id}/atlas.png` или `…/sheet.json`. */
 export function spriteIdFromAssetKey(key: string): string | null {
   const m = /^sprites\/([^/]+)\/(atlas\.png|sheet\.json)$/.exec(
+    String(key ?? "").trim(),
+  );
+  return m?.[1] ?? null;
+}
+
+export function puppetAssetPrefix(id: string): string {
+  return `puppets/${id}/`;
+}
+
+export function puppetAtlasKey(id: string): string {
+  return `${puppetAssetPrefix(id)}atlas.png`;
+}
+
+export function puppetJsonKey(id: string): string {
+  return `${puppetAssetPrefix(id)}puppet.json`;
+}
+
+/** Из `puppets/{id}/atlas.png` или `…/puppet.json`. */
+export function puppetIdFromAssetKey(key: string): string | null {
+  const m = /^puppets\/([^/]+)\/(atlas\.png|puppet\.json)$/.exec(
     String(key ?? "").trim(),
   );
   return m?.[1] ?? null;

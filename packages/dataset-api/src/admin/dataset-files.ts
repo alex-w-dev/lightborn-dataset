@@ -1,7 +1,12 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { promises as fs } from "fs";
 import { readFileSync } from "fs";
-import { parseBackgroundsFile, parseSpritesFile } from "@l-fight/dataset";
+import {
+  parseBackgroundsFile,
+  parsePuppetsFile,
+  parseSpritesFile,
+} from "@l-fight/dataset";
+
 import { assetGeneratedFile } from "../paths";
 
 /** Общие ассеты. */
@@ -17,7 +22,9 @@ export const ADMIN_ASSET_DATASET_FILES: Record<string, string> = {
   sfx: "sfx.json",
   music: "music.json",
   sprites: "sprites.json",
+  puppets: "puppets.json",
 };
+
 
 export const ADMIN_RAW_DATASET_FILES: Record<string, string> = {
   ...ADMIN_ASSET_DATASET_FILES,
@@ -30,7 +37,9 @@ export const ADMIN_WRITABLE_DATASET_RESOURCES = new Set<string>([
   "sfx",
   "music",
   "sprites",
+  "puppets",
 ]);
+
 
 export function resolveDatasetFilePath(resource: string): string {
   const asset = ADMIN_ASSET_DATASET_FILES[resource];
@@ -90,5 +99,15 @@ export function validateWritableBody(resource: string, body: unknown): unknown {
       );
     }
   }
+  if (resource === "puppets") {
+    try {
+      return parsePuppetsFile(body);
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : "Invalid puppets",
+      );
+    }
+  }
   return body;
 }
+

@@ -113,3 +113,67 @@ export type SpriteSheetData = {
    */
   dynamicColor?: string;
 };
+
+/** Запись в puppets.json (S3 `puppets/{id}/atlas.png` + `puppet.json`). */
+export interface PuppetAsset {
+  id: string;
+  description: string;
+}
+
+/** Кусок персонажа на атласе. */
+export type PuppetPartData = {
+  frame: { x: number; y: number; w: number; h: number };
+  /** Точка крепления в координатах куска (пиксели). */
+  pivot: { x: number; y: number };
+  /** Родитель в иерархии; `null` — корень. */
+  parent: string | null;
+  /** Порядок отрисовки (больше — выше). */
+  z: number;
+};
+
+/** Локальный трансформ куска в ключе анимации. */
+export type PuppetPartTransform = {
+  x?: number;
+  y?: number;
+  /** Радианы. */
+  rotation?: number;
+};
+
+export type PuppetKeyframe = {
+  /** Время в секундах от начала клипа. */
+  t: number;
+  parts: Record<string, PuppetPartTransform>;
+};
+
+export type PuppetAnimationData = {
+  duration: number;
+  loop: boolean;
+  keys: PuppetKeyframe[];
+};
+
+/** Cutout/puppet JSON: части + ключевые трансформы. */
+export type PuppetData = {
+  meta: {
+    image: string;
+    size: { w: number; h: number };
+    scale: string;
+  };
+  parts: Record<string, PuppetPartData>;
+  animations: Record<string, PuppetAnimationData>;
+  /**
+   * Опциональный team/dynamic цвет (`#rrggbb`).
+   * Remap — тот же, что у sprites (`sprite-dynamic-color`).
+   */
+  dynamicColor?: string;
+};
+
+/** Абсолютная поза куска после sample (pivot в мире + угол). */
+export type PuppetPartPose = {
+  name: string;
+  x: number;
+  y: number;
+  rotation: number;
+  z: number;
+  frame: { x: number; y: number; w: number; h: number };
+  pivot: { x: number; y: number };
+};

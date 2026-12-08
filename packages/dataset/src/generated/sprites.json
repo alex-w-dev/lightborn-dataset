@@ -44,6 +44,10 @@
     "description": "Fantasy knight warrior spritesheet. Animations: Idle, Run, Attack-1, Attack-2, Dead. Side-view 2D character for RTS/arena."
   },
   {
+    "id": "spr_snow_wolf",
+    "description": "AI-generated snow wolf, side-view 64x64. Animations: Idle, Move, Attack."
+  },
+  {
     "id": "spr_wizard",
     "description": "Wizard mage warrior spritesheet. Animations: Idle, Run, Attack, Cast, Death. Fantasy spellcaster, side-view."
   }

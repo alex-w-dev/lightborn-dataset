@@ -5,6 +5,7 @@ import {
   Chip,
   CircularProgress,
   Paper,
+  Slider,
   Stack,
   TextField,
   Typography,
@@ -19,6 +20,7 @@ import {
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   SPRITE_ID_RE,
+  remapCanvasDynamicColor,
   sheetToEditorState,
   type SpriteAsset,
   type SpriteEditorAnimation,
@@ -27,6 +29,20 @@ import {
 } from "@l-fight/dataset";
 import { spriteAtlasUrl } from "@l-fight/shared-ui/config/game-icons-cdn";
 import { datasetAdminApi as adminApi } from "./datasetAdminApi";
+
+/** Основные team-цвета для превью в списке. */
+const TEAM_PREVIEW_COLORS = [
+  "#e53935",
+  "#fb8c00",
+  "#fdd835",
+  "#43a047",
+  "#00acc1",
+  "#1e88e5",
+  "#8e24aa",
+  "#ec407a",
+  "#ffffff",
+  "#6d4c41",
+] as const;
 
 export default function AdminSprites() {
   const navigate = useNavigate();
@@ -217,12 +233,24 @@ function SpriteRow(props: {
   const [frames, setFrames] = useState<SpriteEditorFrame[]>([]);
   const [animations, setAnimations] = useState<SpriteEditorAnimation[]>([]);
   const [previewAnim, setPreviewAnim] = useState<string | null>(null);
+  const [dynamicColor, setDynamicColor] = useState<string | null>(null);
+  const [teamColorIndex, setTeamColorIndex] = useState(0);
   useEffect(() => setDesc(row.description), [row.description]);
+  const teamPreviewColors = useMemo(() => {
+    if (!dynamicColor) return [...TEAM_PREVIEW_COLORS];
+    const rest = TEAM_PREVIEW_COLORS.filter(
+      (c) => c.toLowerCase() !== dynamicColor.toLowerCase(),
+    );
+    return [dynamicColor, ...rest];
+  }, [dynamicColor]);
+  const previewTeamColor =
+    teamPreviewColors[teamColorIndex] ?? teamPreviewColors[0]!;
 
   useEffect(() => {
     if (!hasAtlas) {
       setFrames([]);
       setAnimations([]);
+      setDynamicColor(null);
       return;
     }
     let cancelled = false;
@@ -230,9 +258,12 @@ function SpriteRow(props: {
       .getSpriteSheet(row.id)
       .then(({ data }) => {
         if (cancelled || !data.sheet) return;
-        const state = sheetToEditorState(data.sheet as SpriteSheetData);
+        const sheet = data.sheet as SpriteSheetData;
+        const state = sheetToEditorState(sheet);
         setFrames(state.frames);
         setAnimations(state.animations);
+        setDynamicColor(sheet.dynamicColor ?? null);
+        setTeamColorIndex(0);
         setPreviewAnim((prev) => {
           if (prev && state.animations.some((a) => a.name === prev)) return prev;
           return state.animations[0]?.name ?? null;
@@ -242,6 +273,7 @@ function SpriteRow(props: {
         if (!cancelled) {
           setFrames([]);
           setAnimations([]);
+          setDynamicColor(null);
         }
       });
     return () => {
@@ -311,6 +343,13 @@ function SpriteRow(props: {
                 atlasSrc={atlasSrc}
                 frames={frames}
                 animation={activeAnimation}
+                dynamicColor={dynamicColor}
+                previewColor={
+                  dynamicColor &&
+                  previewTeamColor.toLowerCase() !== dynamicColor.toLowerCase()
+                    ? previewTeamColor
+                    : null
+                }
               />
             ) : (
               <Typography variant="caption" color="text.secondary">
@@ -327,6 +366,78 @@ function SpriteRow(props: {
               label={hasAtlas ? "atlas" : "no atlas"}
               color={hasAtlas ? "success" : "default"}
             />
+            {dynamicColor && (
+              <>
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  title={`dynamicColor ${dynamicColor}`}
+                  label="dynamic color"
+                  icon={
+                    <Box
+                      component="span"
+                      sx={{
+                        width: 12,
+                        height: 12,
+                        borderRadius: "2px",
+                        bgcolor: dynamicColor,
+                        border: "1px solid",
+                        borderColor: "divider",
+                        ml: 0.75,
+                      }}
+                    />
+                  }
+                />
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  alignItems="center"
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  sx={{ minWidth: 160, maxWidth: 220, flex: "1 1 160px" }}
+                >
+                  <Box
+                    title={previewTeamColor}
+                    sx={{
+                      width: 18,
+                      height: 18,
+                      borderRadius: 0.5,
+                      bgcolor: previewTeamColor,
+                      border: "1px solid",
+                      borderColor: "divider",
+                      flexShrink: 0,
+                    }}
+                  />
+                  <Slider
+                    size="small"
+                    min={0}
+                    max={teamPreviewColors.length - 1}
+                    step={1}
+                    value={Math.min(teamColorIndex, teamPreviewColors.length - 1)}
+                    onChange={(_, v) => setTeamColorIndex(v as number)}
+                    valueLabelDisplay="off"
+                    sx={{
+                      color: previewTeamColor,
+                      py: 0.5,
+                      "& .MuiSlider-rail": {
+                        opacity: 1,
+                        height: 6,
+                        borderRadius: 1,
+                        background: `linear-gradient(90deg, ${teamPreviewColors.join(",")})`,
+                      },
+                      "& .MuiSlider-track": { display: "none" },
+                      "& .MuiSlider-thumb": {
+                        width: 14,
+                        height: 14,
+                        bgcolor: previewTeamColor,
+                        border: "2px solid #fff",
+                        boxShadow: "0 0 0 1px rgba(0,0,0,0.35)",
+                      },
+                    }}
+                  />
+                </Stack>
+              </>
+            )}
           </Stack>
           <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
             {animations.map((a) => {
@@ -382,11 +493,15 @@ function ListAnimPreview(props: {
   atlasSrc: string;
   frames: SpriteEditorFrame[];
   animation: SpriteEditorAnimation;
+  dynamicColor?: string | null;
+  previewColor?: string | null;
 }) {
-  const { atlasSrc, frames, animation } = props;
+  const { atlasSrc, frames, animation, dynamicColor, previewColor } = props;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const imgRef = useRef<HTMLImageElement | null>(null);
+  const atlasRef = useRef<CanvasImageSource | null>(null);
+  const atlasReady = useRef(false);
   const frameIndex = useRef(0);
+  const [atlasEpoch, setAtlasEpoch] = useState(0);
 
   const ordered = useMemo(
     () =>
@@ -397,11 +512,34 @@ function ListAnimPreview(props: {
   );
 
   useEffect(() => {
+    let cancelled = false;
+    atlasReady.current = false;
+    atlasRef.current = null;
     const img = new Image();
     img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (cancelled) return;
+      try {
+        if (dynamicColor && previewColor) {
+          atlasRef.current = remapCanvasDynamicColor(
+            img,
+            dynamicColor,
+            previewColor,
+          ) as CanvasImageSource;
+        } else {
+          atlasRef.current = img;
+        }
+      } catch {
+        atlasRef.current = img;
+      }
+      atlasReady.current = true;
+      setAtlasEpoch((n) => n + 1);
+    };
     img.src = atlasSrc;
-    imgRef.current = img;
-  }, [atlasSrc]);
+    return () => {
+      cancelled = true;
+    };
+  }, [atlasSrc, dynamicColor, previewColor]);
 
   useEffect(() => {
     frameIndex.current = 0;
@@ -414,8 +552,8 @@ function ListAnimPreview(props: {
       if (t - last < 100) return;
       last = t;
       const canvas = canvasRef.current;
-      const img = imgRef.current;
-      if (!canvas || !img || !img.complete || ordered.length === 0) return;
+      const img = atlasRef.current;
+      if (!canvas || !img || !atlasReady.current || ordered.length === 0) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       const w = Math.max(1, animation.w || ordered[0].w);
@@ -448,7 +586,14 @@ function ListAnimPreview(props: {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [animation.anchor.x, animation.anchor.y, animation.h, animation.w, ordered]);
+  }, [
+    animation.anchor.x,
+    animation.anchor.y,
+    animation.h,
+    animation.w,
+    ordered,
+    atlasEpoch,
+  ]);
 
   return (
     <canvas ref={canvasRef} style={{ imageRendering: "pixelated", display: "block" }} />

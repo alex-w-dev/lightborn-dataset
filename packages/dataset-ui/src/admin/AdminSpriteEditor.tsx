@@ -2,11 +2,18 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
+  Collapse,
   Divider,
+  FormControl,
+  FormControlLabel,
+  InputLabel,
   List,
   ListItemButton,
   ListItemText,
+  MenuItem,
   Paper,
+  Select,
   Stack,
   Tab,
   Tabs,
@@ -17,6 +24,9 @@ import {
   SPRITE_CHARACTER_ANIMATION_HINT,
   SPRITE_CHARACTER_ANIMATION_SUGGESTIONS,
   buildSheetJson,
+  normalizeHexColor,
+  remapCanvasDynamicColor,
+  rgbToHex,
   sheetToEditorState,
   updateAnimationParameters,
   type SpriteEditorAnimation,
@@ -35,6 +45,17 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { detectPngRectangles } from "../sprites/detect-png-rectangles";
 import { datasetAdminApi as adminApi } from "./datasetAdminApi";
+
+/** Популярные team-цвета для Preview remap. */
+const PREVIEW_REMAP_COLORS = [
+  "#e53935",
+  "#fb8c00",
+  "#fdd835",
+  "#43a047",
+  "#1e88e5",
+  "#8e24aa",
+  "#ffffff",
+] as const;
 
 type DragMode =
   | { kind: "move"; startX: number; startY: number; ox: number; oy: number }
@@ -77,15 +98,65 @@ export default function AdminSpriteEditor() {
   } | null>(null);
   const [drag, setDrag] = useState<DragMode | null>(null);
   const [showRawJson, setShowRawJson] = useState(false);
-  const [sideTab, setSideTab] = useState<"frames" | "animations">("frames");
+  const [sideTab, setSideTab] = useState<"frames" | "animations" | "color">(
+    "frames",
+  );
+  const [dynamicColor, setDynamicColor] = useState<string | null>(null);
+  const [previewTargetColor, setPreviewTargetColor] = useState<string>(
+    PREVIEW_REMAP_COLORS[4]!,
+  );
+  const [eyedropper, setEyedropper] = useState(false);
+  const [colorPreviewAnimName, setColorPreviewAnimName] = useState<
+    string | null
+  >(null);
+  const [colorHelpOpen, setColorHelpOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const atlasViewportRef = useRef<HTMLDivElement | null>(null);
+  const atlasImgRef = useRef<HTMLImageElement | null>(null);
+  const atlasPixelsRef = useRef<ImageData | null>(null);
   const framesRef = useRef(frames);
   framesRef.current = frames;
   const animationsRef = useRef(animations);
   animationsRef.current = animations;
+  const dynamicColorRef = useRef(dynamicColor);
+  dynamicColorRef.current = dynamicColor;
   const atlasSrc = atlasLocalUrl ?? spriteAtlasUrl(id, cacheBust);
+
+  // CORS-safe пиксели атласа для пипетки (display <img> без crossOrigin — tainted).
+  useEffect(() => {
+    let cancelled = false;
+    atlasPixelsRef.current = null;
+    if (!atlasSrc) return;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (cancelled || !img.naturalWidth) return;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0);
+        atlasPixelsRef.current = ctx.getImageData(
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+        );
+      } catch {
+        atlasPixelsRef.current = null;
+      }
+    };
+    img.onerror = () => {
+      atlasPixelsRef.current = null;
+    };
+    img.src = atlasSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [atlasSrc]);
 
   useEffect(() => {
     const el = atlasViewportRef.current;
@@ -105,6 +176,20 @@ export default function AdminSpriteEditor() {
   const activeFrame = frames.find((f) => f.name === activeFrameName) ?? null;
   const activeAnim =
     animations.find((a) => a.name === activeAnimName) ?? null;
+  const colorPreviewAnim =
+    animations.find((a) => a.name === colorPreviewAnimName) ??
+    animations[0] ??
+    null;
+
+  useEffect(() => {
+    if (
+      colorPreviewAnimName &&
+      animations.some((a) => a.name === colorPreviewAnimName)
+    ) {
+      return;
+    }
+    setColorPreviewAnimName(animations[0]?.name ?? null);
+  }, [animations, colorPreviewAnimName]);
 
   const syncRawFromState = useCallback(
     (
@@ -112,6 +197,7 @@ export default function AdminSpriteEditor() {
       nextAnims: SpriteEditorAnimation[],
       w: number,
       h: number,
+      color: string | null = dynamicColorRef.current,
     ) => {
       const sheet = buildSheetJson({
         frames: nextFrames,
@@ -119,31 +205,52 @@ export default function AdminSpriteEditor() {
         atlasFileName: "atlas.png",
         atlasWidth: w || 1,
         atlasHeight: h || 1,
+        dynamicColor: color,
       });
       setRawJson(JSON.stringify(sheet, null, 2));
     },
     [],
   );
 
+  const commitDynamicColor = (color: string | null) => {
+    setDynamicColor(color);
+    dynamicColorRef.current = color;
+    syncRawFromState(
+      framesRef.current,
+      animationsRef.current,
+      atlasW,
+      atlasH,
+      color,
+    );
+  };
+
   const applySheet = useCallback(
     (sheet: SpriteSheetData, w?: number, h?: number) => {
       const state = sheetToEditorState(sheet);
+      const color = sheet.dynamicColor
+        ? (normalizeHexColor(sheet.dynamicColor) ?? null)
+        : null;
       setFrames(state.frames);
       setAnimations(state.animations);
+      setDynamicColor(color);
+      dynamicColorRef.current = color;
       setActiveFrameName(state.frames[0]?.name ?? null);
       setActiveAnimName(state.animations[0]?.name ?? null);
+      setColorPreviewAnimName(state.animations[0]?.name ?? null);
+      setEyedropper(false);
       // Размер атласа — только из реального PNG (onAtlasLoad), не из meta.size:
       // в старых sheet meta часто врёт и CSS растягивает картинку.
       if (w && h) {
         setAtlasW(w);
         setAtlasH(h);
-        syncRawFromState(state.frames, state.animations, w, h);
+        syncRawFromState(state.frames, state.animations, w, h, color);
       } else {
         syncRawFromState(
           state.frames,
           state.animations,
           sheet.meta.size.w || 1,
           sheet.meta.size.h || 1,
+          color,
         );
       }
     },
@@ -166,6 +273,8 @@ export default function AdminSpriteEditor() {
         } else {
           setFrames([]);
           setAnimations([]);
+          setDynamicColor(null);
+          dynamicColorRef.current = null;
           setRawJson(
             JSON.stringify(
               {
@@ -351,22 +460,22 @@ export default function AdminSpriteEditor() {
     setBusy(true);
     setBanner(null);
     try {
-      let sheet: unknown;
-      try {
-        sheet = JSON.parse(rawJson);
-      } catch {
-        sheet = buildSheetJson({
-          frames,
-          animations,
-          atlasFileName: "atlas.png",
-          atlasWidth: atlasW || 1,
-          atlasHeight: atlasH || 1,
-        });
-      }
+      // Редактор — источник истины (в т.ч. dynamicColor); rawJson может отставать.
+      const sheet = buildSheetJson({
+        frames,
+        animations,
+        atlasFileName: "atlas.png",
+        atlasWidth: atlasW || 1,
+        atlasHeight: atlasH || 1,
+        dynamicColor: dynamicColorRef.current,
+      });
+      setRawJson(JSON.stringify(sheet, null, 2));
       const { data } = await adminApi.putSpriteSheet(id, sheet);
       setBanner({
         severity: "success",
-        text: `Saved sheet (${data.animations.join(", ") || "no anims"})`,
+        text: `Saved sheet (${data.animations.join(", ") || "no anims"}${
+          sheet.dynamicColor ? `, color ${sheet.dynamicColor}` : ""
+        })`,
       });
     } catch (err: unknown) {
       setBanner({
@@ -658,13 +767,16 @@ export default function AdminSpriteEditor() {
               height: atlasH ? atlasH * zoom : "auto",
               maxWidth: "none",
               flexShrink: 0,
+              outline: eyedropper ? "2px solid #ff9800" : "none",
             }}
           >
             <Box
               component="img"
               src={atlasSrc}
               alt="atlas"
+              crossOrigin="anonymous"
               ref={(el: HTMLImageElement | null) => {
+                atlasImgRef.current = el;
                 if (el?.complete && el.naturalWidth) onAtlasLoad(el);
               }}
               onLoad={(e) => onAtlasLoad(e.currentTarget)}
@@ -674,6 +786,7 @@ export default function AdminSpriteEditor() {
                 height: atlasH ? atlasH * zoom : "auto",
                 maxWidth: "none",
                 imageRendering: "pixelated",
+                pointerEvents: "none",
               }}
             />
             {frames.map((frame) => {
@@ -682,7 +795,10 @@ export default function AdminSpriteEditor() {
               return (
                 <Box
                   key={frame.name}
-                  onPointerDown={(e) => startDrag(frame, "move", e)}
+                  onPointerDown={(e) => {
+                    if (eyedropper) return;
+                    startDrag(frame, "move", e);
+                  }}
                   sx={{
                     position: "absolute",
                     left: frame.x * zoom,
@@ -696,6 +812,7 @@ export default function AdminSpriteEditor() {
                         : "1px dashed rgba(255,255,255,0.35)",
                     boxSizing: "border-box",
                     cursor: "move",
+                    pointerEvents: eyedropper ? "none" : "auto",
                     zIndex: active ? 2 : 1,
                   }}
                 >
@@ -756,6 +873,55 @@ export default function AdminSpriteEditor() {
                 </Box>
               );
             })}
+            {eyedropper && (
+              <Box
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const img = atlasImgRef.current;
+                  const pixels = atlasPixelsRef.current;
+                  if (!img || !img.naturalWidth || !pixels) {
+                    setBanner({
+                      severity: "error",
+                      text: "Пипетка: атлас ещё не готов (CORS/загрузка)",
+                    });
+                    return;
+                  }
+                  const rect = img.getBoundingClientRect();
+                  if (rect.width <= 0 || rect.height <= 0) return;
+                  const x = Math.floor(
+                    ((e.clientX - rect.left) / rect.width) * pixels.width,
+                  );
+                  const y = Math.floor(
+                    ((e.clientY - rect.top) / rect.height) * pixels.height,
+                  );
+                  if (
+                    x < 0 ||
+                    y < 0 ||
+                    x >= pixels.width ||
+                    y >= pixels.height
+                  ) {
+                    return;
+                  }
+                  const i = (y * pixels.width + x) * 4;
+                  const a = pixels.data[i + 3] ?? 0;
+                  if (a < 8) return;
+                  commitDynamicColor(
+                    rgbToHex(
+                      pixels.data[i]!,
+                      pixels.data[i + 1]!,
+                      pixels.data[i + 2]!,
+                    ),
+                  );
+                }}
+                sx={{
+                  position: "absolute",
+                  inset: 0,
+                  zIndex: 20,
+                  cursor: "crosshair",
+                }}
+              />
+            )}
           </Box>
         </Paper>
 
@@ -772,19 +938,27 @@ export default function AdminSpriteEditor() {
         >
           <Tabs
             value={sideTab}
-            onChange={(_, v: "frames" | "animations") => setSideTab(v)}
+            onChange={(_, v: "frames" | "animations" | "color") => {
+              setSideTab(v);
+              if (v !== "color") setEyedropper(false);
+            }}
             variant="fullWidth"
             sx={{ borderBottom: 1, borderColor: "divider", minHeight: 40 }}
           >
             <Tab
               value="frames"
               label={`Frames (${frames.length})`}
-              sx={{ minHeight: 40, textTransform: "none" }}
+              sx={{ minHeight: 40, textTransform: "none", px: 0.5 }}
             />
             <Tab
               value="animations"
-              label={`Animations (${animations.length})`}
-              sx={{ minHeight: 40, textTransform: "none" }}
+              label={`Anims (${animations.length})`}
+              sx={{ minHeight: 40, textTransform: "none", px: 0.5 }}
+            />
+            <Tab
+              value="color"
+              label={dynamicColor ? "Color ●" : "Color"}
+              sx={{ minHeight: 40, textTransform: "none", px: 0.5 }}
             />
           </Tabs>
 
@@ -929,7 +1103,7 @@ export default function AdminSpriteEditor() {
                 )}
               </Box>
             </Stack>
-          ) : (
+          ) : sideTab === "animations" ? (
             <Stack
               direction="row"
               spacing={0}
@@ -1077,6 +1251,211 @@ export default function AdminSpriteEditor() {
                 )}
               </Box>
             </Stack>
+          ) : (
+            <Box sx={{ flex: 1, p: 1.5, overflow: "auto", minWidth: 0 }}>
+              <Stack spacing={1.5}>
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      size="small"
+                      checked={dynamicColor != null}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          commitDynamicColor(dynamicColor ?? "#cc2233");
+                        } else {
+                          commitDynamicColor(null);
+                          setEyedropper(false);
+                        }
+                      }}
+                    />
+                  }
+                  label="Dynamic color"
+                />
+                <Box>
+                  <Button
+                    size="small"
+                    onClick={() => setColorHelpOpen((v) => !v)}
+                    sx={{
+                      textTransform: "none",
+                      px: 0,
+                      minWidth: 0,
+                      fontSize: 12,
+                      color: "text.secondary",
+                    }}
+                  >
+                    {colorHelpOpen ? "▾ " : "▸ "}Ключ team-цвета / Pixi
+                  </Button>
+                  <Collapse in={colorHelpOpen}>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      component="div"
+                      sx={{ mt: 0.5 }}
+                    >
+                      Ключ в атласе (`#rrggbb`). Пиксель-ключ → ровно цвет
+                      команды; соседние оттенки (тени/блики) — со сдвигом
+                      яркости; насыщенные «чужие» цвета не трогаем. Канон:{" "}
+                      <Box component="span" fontFamily="monospace">
+                        remapCanvasDynamicColor
+                      </Box>{" "}
+                      /{" "}
+                      <Box component="span" fontFamily="monospace">
+                        remapImageDataDynamicColor
+                      </Box>
+                      . Pixi: canvas →{" "}
+                      <Box component="span" fontFamily="monospace">
+                        Texture.from
+                      </Box>{" "}
+                      (или{" "}
+                      <Box component="span" fontFamily="monospace">
+                        SpriteSheet
+                      </Box>{" "}
+                      с пересобранным атласом); не{" "}
+                      <Box component="span" fontFamily="monospace">
+                        ColorMatrixFilter
+                      </Box>
+                      .
+                    </Typography>
+                  </Collapse>
+                </Box>
+                {dynamicColor != null && (
+                  <>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <Box
+                        sx={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 0.5,
+                          bgcolor: dynamicColor,
+                          border: "1px solid",
+                          borderColor: "divider",
+                          flexShrink: 0,
+                        }}
+                      />
+                      <TextField
+                        size="small"
+                        label="source"
+                        value={dynamicColor}
+                        onChange={(e) => {
+                          const v = e.target.value.trim();
+                          if (normalizeHexColor(v)) commitDynamicColor(v);
+                          else setDynamicColor(v.startsWith("#") ? v : `#${v}`);
+                        }}
+                        onBlur={() => {
+                          const hex = normalizeHexColor(dynamicColor);
+                          if (hex) commitDynamicColor(hex);
+                          else commitDynamicColor("#cc2233");
+                        }}
+                        fullWidth
+                        inputProps={{
+                          style: { fontFamily: "monospace", fontSize: 13 },
+                        }}
+                      />
+                      <Button
+                        size="small"
+                        variant={eyedropper ? "contained" : "outlined"}
+                        color={eyedropper ? "warning" : "inherit"}
+                        onClick={() => setEyedropper((v) => !v)}
+                        sx={{ flexShrink: 0, minWidth: 0, px: 1 }}
+                      >
+                        ◎
+                      </Button>
+                    </Stack>
+                    {eyedropper && (
+                      <Alert severity="info" sx={{ py: 0 }}>
+                        Кликни пиксель на атласе
+                      </Alert>
+                    )}
+                    <Divider />
+                    <Typography variant="subtitle2">Preview remap</Typography>
+                    <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                      {PREVIEW_REMAP_COLORS.map((hex) => {
+                        const active =
+                          previewTargetColor.toLowerCase() === hex.toLowerCase();
+                        return (
+                          <Box
+                            key={hex}
+                            component="button"
+                            type="button"
+                            title={hex}
+                            onClick={() => setPreviewTargetColor(hex)}
+                            sx={{
+                              width: 28,
+                              height: 28,
+                              p: 0,
+                              borderRadius: 0.5,
+                              bgcolor: hex,
+                              cursor: "pointer",
+                              border: active ? "2px solid" : "1px solid",
+                              borderColor: active ? "primary.main" : "divider",
+                              outline: active
+                                ? "2px solid"
+                                : "1px solid transparent",
+                              outlineColor: active
+                                ? "primary.main"
+                                : "transparent",
+                              outlineOffset: 1,
+                              boxShadow:
+                                hex.toLowerCase() === "#ffffff"
+                                  ? "inset 0 0 0 1px rgba(0,0,0,0.2)"
+                                  : "none",
+                            }}
+                          />
+                        );
+                      })}
+                    </Stack>
+                    {animations.length > 0 ? (
+                      <>
+                        <FormControl size="small" fullWidth>
+                          <InputLabel id="color-anim-label">animation</InputLabel>
+                          <Select
+                            labelId="color-anim-label"
+                            label="animation"
+                            value={colorPreviewAnim?.name ?? ""}
+                            onChange={(e) =>
+                              setColorPreviewAnimName(String(e.target.value))
+                            }
+                          >
+                            {animations.map((a) => (
+                              <MenuItem key={a.name} value={a.name}>
+                                {a.name}
+                              </MenuItem>
+                            ))}
+                          </Select>
+                        </FormControl>
+                        {colorPreviewAnim && (
+                          <AnimationPreview
+                            atlasSrc={atlasSrc}
+                            frames={frames}
+                            animation={colorPreviewAnim}
+                            dynamicColor={
+                              normalizeHexColor(dynamicColor) ?? dynamicColor
+                            }
+                            previewColor={
+                              normalizeHexColor(previewTargetColor) ??
+                              previewTargetColor
+                            }
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">
+                        Нет анимаций — добавь на вкладке Anims
+                      </Typography>
+                    )}
+                    <ColorRemapPreview
+                      atlasSrc={atlasSrc}
+                      sourceHex={
+                        normalizeHexColor(dynamicColor) ?? dynamicColor
+                      }
+                      targetHex={
+                        normalizeHexColor(previewTargetColor) ?? "#338cf8"
+                      }
+                    />
+                  </>
+                )}
+              </Stack>
+            </Box>
           )}
         </Paper>
       </Stack>
@@ -1142,15 +1521,82 @@ function resizeHandlePos(dir: string): Record<string, string | number> {
   return pos;
 }
 
+function ColorRemapPreview(props: {
+  atlasSrc: string;
+  sourceHex: string;
+  targetHex: string;
+}) {
+  const { atlasSrc, sourceHex, targetHex } = props;
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (cancelled) return;
+      const src = normalizeHexColor(sourceHex);
+      const tgt = normalizeHexColor(targetHex);
+      const out = canvasRef.current;
+      if (!out || !src || !tgt || !img.naturalWidth) return;
+      try {
+        const remapped = remapCanvasDynamicColor(img, src, tgt);
+        const maxW = 360;
+        const scale = Math.min(1, maxW / remapped.width);
+        const w = Math.max(1, Math.round(remapped.width * scale));
+        const h = Math.max(1, Math.round(remapped.height * scale));
+        out.width = w;
+        out.height = h;
+        const ctx = out.getContext("2d");
+        if (!ctx) return;
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(remapped, 0, 0, w, h);
+      } catch {
+        /* invalid colors while typing */
+      }
+    };
+    img.src = atlasSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [atlasSrc, sourceHex, targetHex]);
+
+  return (
+    <Box
+      sx={{
+        p: 1,
+        bgcolor: "#111",
+        borderRadius: 1,
+        border: "1px solid",
+        borderColor: "divider",
+        overflow: "auto",
+        maxHeight: 280,
+        display: "flex",
+        justifyContent: "center",
+      }}
+    >
+      <canvas
+        ref={canvasRef}
+        style={{ imageRendering: "pixelated", display: "block", maxWidth: "100%" }}
+      />
+    </Box>
+  );
+}
+
 function AnimationPreview(props: {
   atlasSrc: string;
   frames: SpriteEditorFrame[];
   animation: SpriteEditorAnimation;
+  dynamicColor?: string | null;
+  previewColor?: string | null;
 }) {
-  const { atlasSrc, frames, animation } = props;
+  const { atlasSrc, frames, animation, dynamicColor, previewColor } = props;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const imgRef = useRef<HTMLImageElement | null>(null);
+  const atlasRef = useRef<CanvasImageSource | null>(null);
+  const atlasReady = useRef(false);
   const frameIndex = useRef(0);
+  const [atlasEpoch, setAtlasEpoch] = useState(0);
 
   const ordered = useMemo(
     () =>
@@ -1160,12 +1606,42 @@ function AnimationPreview(props: {
     [animation.frames, frames],
   );
 
+  const sourceHex = dynamicColor ? normalizeHexColor(dynamicColor) : null;
+  const targetHex = previewColor ? normalizeHexColor(previewColor) : null;
+  const doRemap =
+    !!sourceHex &&
+    !!targetHex &&
+    sourceHex.toLowerCase() !== targetHex.toLowerCase();
+
   useEffect(() => {
+    let cancelled = false;
+    atlasReady.current = false;
+    atlasRef.current = null;
     const img = new Image();
     img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (cancelled) return;
+      try {
+        if (doRemap && sourceHex && targetHex) {
+          atlasRef.current = remapCanvasDynamicColor(
+            img,
+            sourceHex,
+            targetHex,
+          ) as CanvasImageSource;
+        } else {
+          atlasRef.current = img;
+        }
+      } catch {
+        atlasRef.current = img;
+      }
+      atlasReady.current = true;
+      setAtlasEpoch((n) => n + 1);
+    };
     img.src = atlasSrc;
-    imgRef.current = img;
-  }, [atlasSrc]);
+    return () => {
+      cancelled = true;
+    };
+  }, [atlasSrc, doRemap, sourceHex, targetHex]);
 
   useEffect(() => {
     frameIndex.current = 0;
@@ -1177,8 +1653,8 @@ function AnimationPreview(props: {
       if (t - last < 100) return;
       last = t;
       const canvas = canvasRef.current;
-      const img = imgRef.current;
-      if (!canvas || !img || !img.complete || ordered.length === 0) return;
+      const img = atlasRef.current;
+      if (!canvas || !img || !atlasReady.current || ordered.length === 0) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       const w = Math.max(1, animation.w || ordered[0].w);
@@ -1209,7 +1685,14 @@ function AnimationPreview(props: {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [animation.anchor.x, animation.anchor.y, animation.h, animation.w, ordered]);
+  }, [
+    animation.anchor.x,
+    animation.anchor.y,
+    animation.h,
+    animation.w,
+    ordered,
+    atlasEpoch,
+  ]);
 
   return (
     <Box>

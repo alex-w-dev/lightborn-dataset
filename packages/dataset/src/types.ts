@@ -106,4 +106,10 @@ export type SpriteSheetData = {
     scale: string;
   };
   animations?: Record<string, string[]>;
+  /**
+   * Опциональный team/dynamic цвет (`#rrggbb`).
+   * Потребитель (Pixi и т.п.) подменяет оттенки, близкие к этому цвету,
+   * на цвет команды / фракции. Pixi стандартный парсер поле игнорирует.
+   */
+  dynamicColor?: string;
 };

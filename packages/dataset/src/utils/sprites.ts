@@ -6,6 +6,7 @@ import type {
   SpriteSheetData,
   SpriteSheetFrameData,
 } from "../types";
+import { normalizeHexColor } from "./sprite-dynamic-color";
 
 /** Id спрайта: `spr_unit_archer`. */
 export const SPRITE_ID_RE = /^spr_[a-z0-9_]+$/;
@@ -116,9 +117,17 @@ export function buildSheetJson(params: {
   atlasFileName: string;
   atlasWidth: number;
   atlasHeight: number;
+  /** `#rrggbb` или null/undefined — поле не пишется. */
+  dynamicColor?: string | null;
 }): SpriteSheetData {
-  const { frames, animations, atlasFileName, atlasWidth, atlasHeight } =
-    params;
+  const {
+    frames,
+    animations,
+    atlasFileName,
+    atlasWidth,
+    atlasHeight,
+    dynamicColor,
+  } = params;
 
   const frameMap: Record<string, SpriteSheetFrameData> = {};
   for (const frame of frames) {
@@ -154,7 +163,7 @@ export function buildSheetJson(params: {
     animMap[name] = [...animation.frames];
   }
 
-  return {
+  const sheet: SpriteSheetData = {
     frames: frameMap,
     meta: {
       image: atlasFileName,
@@ -163,6 +172,12 @@ export function buildSheetJson(params: {
     },
     animations: animMap,
   };
+  if (dynamicColor != null && dynamicColor !== "") {
+    const hex = normalizeHexColor(dynamicColor);
+    if (!hex) throw new Error("sheet.dynamicColor: must be #RRGGBB");
+    sheet.dynamicColor = hex;
+  }
+  return sheet;
 }
 
 /** Sheet → редакторские кадры/анимации (для загрузки в UI). */
@@ -306,7 +321,7 @@ export function parseSpriteSheetData(body: unknown): SpriteSheetData {
     }
   }
 
-  return {
+  const sheet: SpriteSheetData = {
     frames,
     meta: {
       image: String(body.meta.image ?? "atlas.png"),
@@ -315,6 +330,12 @@ export function parseSpriteSheetData(body: unknown): SpriteSheetData {
     },
     animations,
   };
+  if (body.dynamicColor != null && body.dynamicColor !== "") {
+    const hex = normalizeHexColor(body.dynamicColor);
+    if (!hex) throw new Error("sheet.dynamicColor: must be #RRGGBB");
+    sheet.dynamicColor = hex;
+  }
+  return sheet;
 }
 
 export function animationNamesFromSheet(sheet: SpriteSheetData): string[] {

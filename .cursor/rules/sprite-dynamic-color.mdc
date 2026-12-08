@@ -1,0 +1,11 @@
+# Sprite dynamicColor
+
+Канон team-color для спрайтов (админка preview = то, что должны делать игры):
+
+- `sheet.json`: опциональный `dynamicColor` (`#rrggbb`).
+- Реализация: `packages/dataset/src/utils/sprite-dynamic-color.ts`
+  (`remapCanvasDynamicColor` / `remapImageDataDynamicColor`).
+- Контракт: ключ → ровно target; серые/близкие оттенки — со сдвигом яркости;
+  насыщенные «другие» цвета (коричневое и т.п.) не трогать.
+- Потребители (Pixi, dark-forest-rts): не дублировать другой алгоритм —
+  брать эти функции.

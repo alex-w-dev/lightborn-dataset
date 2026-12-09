@@ -131,10 +131,15 @@ export function loadAssetDocs() {
   for (const row of asArray(readJson("puppets.json"))) {
     const id = String(row?.id ?? "").trim();
     if (!id) continue;
+    const description = String(row?.description ?? "").trim();
+    const tags = Array.isArray(row?.tags)
+      ? row.tags.map((t) => String(t).trim()).filter(Boolean)
+      : [];
+    const tagText = tags.join(" ");
     docs.push({
       type: "puppets",
       id,
-      text: String(row?.description ?? "").trim(),
+      text: tagText ? `${description}\n${tagText}` : description,
     });
   }
 

@@ -27,15 +27,19 @@ import {
   normalizeHexColor,
   parsePuppetData,
   remapCanvasDynamicColor,
+  resolvePuppetView,
   samplePuppetPose,
   type PuppetAnimationData,
   type PuppetData,
   type PuppetKeyframe,
   type PuppetPartData,
+  type PuppetViewRect,
 } from "@l-fight/dataset";
 import { puppetAtlasUrl } from "@l-fight/shared-ui/config/game-icons-cdn";
 import { detectPngRectangles } from "../sprites/detect-png-rectangles";
+import ChangeAtlasColorDialog from "./ChangeAtlasColorDialog";
 import { datasetAdminApi as adminApi } from "./datasetAdminApi";
+import { drawPuppetPart } from "./puppet-draw";
 
 const TEAM_PREVIEW_COLORS = [
   "#e53935",
@@ -59,6 +63,7 @@ export default function AdminPuppetEditor() {
   const [atlasSrc, setAtlasSrc] = useState("");
   const [atlasW, setAtlasW] = useState(0);
   const [atlasH, setAtlasH] = useState(0);
+  const [view, setView] = useState<PuppetViewRect | null>(null);
   const [parts, setParts] = useState<Record<string, PuppetPartData>>({});
   const [animations, setAnimations] = useState<
     Record<string, PuppetAnimationData>
@@ -78,11 +83,29 @@ export default function AdminPuppetEditor() {
     text: string;
   } | null>(null);
   const [cacheBust, setCacheBust] = useState(Date.now());
+  const [zoom, setZoom] = useState(1);
+  const [changeColorOpen, setChangeColorOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const atlasViewportRef = useRef<HTMLDivElement>(null);
 
   const atlasCanvasRef = useRef<HTMLCanvasElement>(null);
   const dynamicColorRef = useRef(dynamicColor);
   dynamicColorRef.current = dynamicColor;
+
+  useEffect(() => {
+    const el = atlasViewportRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const step = e.deltaY > 0 ? -0.25 : 0.25;
+      setZoom((z) =>
+        Math.min(8, Math.max(0.25, Math.round((z + step) * 100) / 100)),
+      );
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
 
   const partNames = useMemo(
     () => Object.keys(parts).sort((a, b) => a.localeCompare(b, "en")),
@@ -103,6 +126,7 @@ export default function AdminPuppetEditor() {
         atlasWidth: atlasW,
         atlasHeight: atlasH,
         dynamicColor: dynamicColorRef.current,
+        view,
       });
     } catch {
       return {
@@ -110,13 +134,14 @@ export default function AdminPuppetEditor() {
           image: "atlas.png",
           size: { w: atlasW, h: atlasH },
           scale: "1",
+          ...(view ? { view } : {}),
         },
         parts,
         animations,
         dynamicColor: dynamicColor ?? undefined,
       };
     }
-  }, [parts, animations, atlasW, atlasH, dynamicColor]);
+  }, [parts, animations, atlasW, atlasH, dynamicColor, view]);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -130,6 +155,7 @@ export default function AdminPuppetEditor() {
         const parsed = parsePuppetData(data.puppet);
         setParts(parsed.parts);
         setAnimations(parsed.animations);
+        setView(parsed.meta.view ?? null);
         setDynamicColor(parsed.dynamicColor ?? null);
         dynamicColorRef.current = parsed.dynamicColor ?? null;
         const firstPart = Object.keys(parsed.parts)[0] ?? null;
@@ -145,6 +171,7 @@ export default function AdminPuppetEditor() {
       } else {
         setParts({});
         setAnimations({});
+        setView(null);
         setDynamicColor(null);
       }
       const img = new Image();
@@ -183,6 +210,26 @@ export default function AdminPuppetEditor() {
         : (Object.keys(animations)[0] ?? "Idle");
     setColorPreviewAnim(fallback);
   }, [animations, colorPreviewAnim]);
+
+  const replaceAtlasPixels = async (file: File) => {
+    setBusy(true);
+    setBanner(null);
+    try {
+      await adminApi.uploadPuppetAtlas(id, file);
+      const bust = Date.now();
+      setCacheBust(bust);
+      setAtlasSrc(puppetAtlasUrl(id, bust));
+      setBanner({ severity: "success", text: "Atlas color updated" });
+    } catch (err: unknown) {
+      setBanner({
+        severity: "error",
+        text: err instanceof Error ? err.message : String(err),
+      });
+      throw err;
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const uploadAtlas = async (file: File) => {
     setBusy(true);
@@ -249,6 +296,7 @@ export default function AdminPuppetEditor() {
         atlasWidth: Math.max(1, atlasW),
         atlasHeight: Math.max(1, atlasH),
         dynamicColor: dynamicColorRef.current,
+        view,
       });
       const { data: res } = await adminApi.putPuppetJson(id, data);
       setBanner({
@@ -528,6 +576,14 @@ export default function AdminPuppetEditor() {
             if (file) void uploadAtlas(file);
           }}
         />
+        <Button
+          size="small"
+          variant="outlined"
+          disabled={busy || !atlasSrc}
+          onClick={() => setChangeColorOpen(true)}
+        >
+          Change color
+        </Button>
         <Divider orientation="vertical" flexItem />
         <Button size="small" disabled={busy} onClick={addAnimation}>
           + Anim
@@ -539,6 +595,30 @@ export default function AdminPuppetEditor() {
         >
           − Anim
         </Button>
+        <Divider orientation="vertical" flexItem />
+        <Button
+          size="small"
+          disabled={zoom <= 0.25}
+          onClick={() =>
+            setZoom((z) => Math.max(0.25, Math.round((z - 0.25) * 100) / 100))
+          }
+        >
+          −
+        </Button>
+        <Typography variant="body2" sx={{ minWidth: 52, textAlign: "center" }}>
+          {Math.round(zoom * 100)}%
+        </Typography>
+        <Button
+          size="small"
+          onClick={() =>
+            setZoom((z) => Math.min(8, Math.round((z + 0.25) * 100) / 100))
+          }
+        >
+          +
+        </Button>
+        <Button size="small" onClick={() => setZoom(1)}>
+          100%
+        </Button>
       </Stack>
 
       <Stack
@@ -548,6 +628,7 @@ export default function AdminPuppetEditor() {
         sx={{ flex: 1, minHeight: 0 }}
       >
         <Paper
+          ref={atlasViewportRef}
           sx={{
             p: 1,
             overflow: "auto",
@@ -563,20 +644,31 @@ export default function AdminPuppetEditor() {
           }}
         >
           {atlasSrc ? (
-            <canvas
-              ref={atlasCanvasRef}
-              onClick={onAtlasClick}
-              style={{
-                display: "block",
-                maxWidth: "100%",
-                cursor: eyedropper
-                  ? "crosshair"
-                  : sideTab === "parts"
-                    ? "pointer"
-                    : "default",
-                imageRendering: "pixelated",
+            <Box
+              sx={{
+                width: atlasW ? atlasW * zoom : "auto",
+                height: atlasH ? atlasH * zoom : "auto",
+                maxWidth: "none",
+                flexShrink: 0,
               }}
-            />
+            >
+              <canvas
+                ref={atlasCanvasRef}
+                onClick={onAtlasClick}
+                style={{
+                  display: "block",
+                  width: atlasW ? atlasW * zoom : undefined,
+                  height: atlasH ? atlasH * zoom : undefined,
+                  maxWidth: "none",
+                  cursor: eyedropper
+                    ? "crosshair"
+                    : sideTab === "parts"
+                      ? "pointer"
+                      : "default",
+                  imageRendering: "pixelated",
+                }}
+              />
+            </Box>
           ) : (
             <Typography
               variant="body2"
@@ -961,51 +1053,80 @@ export default function AdminPuppetEditor() {
                           }}
                           fullWidth
                         />
-                        {(["x", "y", "rotation"] as const).map((field) => (
-                          <TextField
-                            key={field}
-                            size="small"
-                            type="number"
-                            label={field}
-                            value={
-                              selectedKey.parts[selectedPart]?.[field] ?? 0
-                            }
-                            inputProps={
-                              field === "rotation"
-                                ? { step: 0.05 }
-                                : undefined
-                            }
-                            onChange={(e) => {
-                              const v = Number(e.target.value) || 0;
-                              setAnimations((prev) => {
-                                const keys = selectedAnimData.keys.map(
-                                  (k, i) => {
-                                    if (i !== selectedKeyIndex) return k;
-                                    const tr = {
-                                      ...(k.parts[selectedPart] ?? {}),
-                                      [field]: v,
-                                    };
-                                    return {
-                                      ...k,
-                                      parts: {
-                                        ...k.parts,
-                                        [selectedPart]: tr,
-                                      },
-                                    };
-                                  },
-                                );
-                                return {
-                                  ...prev,
-                                  [selectedAnim]: {
-                                    ...selectedAnimData,
-                                    keys,
-                                  },
-                                };
-                              });
-                            }}
-                            fullWidth
-                          />
-                        ))}
+                        {(
+                          [
+                            "x",
+                            "y",
+                            "rotation",
+                            "scaleX",
+                            "scaleY",
+                            "opacity",
+                          ] as const
+                        ).map((field) => {
+                          const defaults = {
+                            x: 0,
+                            y: 0,
+                            rotation: 0,
+                            scaleX: 1,
+                            scaleY: 1,
+                            opacity: 1,
+                          } as const;
+                          return (
+                            <TextField
+                              key={field}
+                              size="small"
+                              type="number"
+                              label={field}
+                              value={
+                                selectedKey.parts[selectedPart]?.[field] ??
+                                defaults[field]
+                              }
+                              inputProps={{
+                                step:
+                                  field === "rotation"
+                                    ? 0.05
+                                    : field === "scaleX" ||
+                                        field === "scaleY" ||
+                                        field === "opacity"
+                                      ? 0.05
+                                      : undefined,
+                              }}
+                              onChange={(e) => {
+                                let v = Number(e.target.value);
+                                if (!Number.isFinite(v)) v = defaults[field];
+                                if (field === "opacity") {
+                                  v = Math.max(0, Math.min(1, v));
+                                }
+                                setAnimations((prev) => {
+                                  const keys = selectedAnimData.keys.map(
+                                    (k, i) => {
+                                      if (i !== selectedKeyIndex) return k;
+                                      const tr = {
+                                        ...(k.parts[selectedPart] ?? {}),
+                                        [field]: v,
+                                      };
+                                      return {
+                                        ...k,
+                                        parts: {
+                                          ...k.parts,
+                                          [selectedPart]: tr,
+                                        },
+                                      };
+                                    },
+                                  );
+                                  return {
+                                    ...prev,
+                                    [selectedAnim]: {
+                                      ...selectedAnimData,
+                                      keys,
+                                    },
+                                  };
+                                });
+                              }}
+                              fullWidth
+                            />
+                          );
+                        })}
                       </Stack>
                     )}
                   </Stack>
@@ -1191,6 +1312,14 @@ export default function AdminPuppetEditor() {
           )}
         </Paper>
       </Stack>
+
+      <ChangeAtlasColorDialog
+        open={changeColorOpen}
+        onClose={() => setChangeColorOpen(false)}
+        atlasSrc={atlasSrc}
+        palette={TEAM_PREVIEW_COLORS}
+        onSave={replaceAtlasPixels}
+      />
     </Stack>
   );
 }
@@ -1273,55 +1402,26 @@ function PuppetPlayPreview(props: {
       ctx.fillRect(0, 0, size, size);
       ctx.imageSmoothingEnabled = false;
 
-      let minX = Infinity;
-      let minY = Infinity;
-      let maxX = -Infinity;
-      let maxY = -Infinity;
-      for (const p of poses) {
-        const cos = Math.cos(p.rotation);
-        const sin = Math.sin(p.rotation);
-        const corners = [
-          { x: -p.pivot.x, y: -p.pivot.y },
-          { x: p.frame.w - p.pivot.x, y: -p.pivot.y },
-          { x: -p.pivot.x, y: p.frame.h - p.pivot.y },
-          { x: p.frame.w - p.pivot.x, y: p.frame.h - p.pivot.y },
-        ];
-        for (const c of corners) {
-          const wx = p.x + cos * c.x - sin * c.y;
-          const wy = p.y + sin * c.x + cos * c.y;
-          minX = Math.min(minX, wx);
-          minY = Math.min(minY, wy);
-          maxX = Math.max(maxX, wx);
-          maxY = Math.max(maxY, wy);
-        }
-      }
-      if (!Number.isFinite(minX)) {
+      const viewRect = resolvePuppetView(puppet, animName);
+      if (!viewRect) {
         if (playing) timeRef.current += 1 / 60;
         rafRef.current = requestAnimationFrame(draw);
         return;
       }
-      const bw = Math.max(1, maxX - minX);
-      const bh = Math.max(1, maxY - minY);
+      const bw = Math.max(1, viewRect.w);
+      const bh = Math.max(1, viewRect.h);
       const scale = Math.min(size / bw, size / bh) * 0.85;
-      const ox = (size - bw * scale) / 2 - minX * scale;
-      const oy = (size - bh * scale) / 2 - minY * scale;
+      const ox = (size - bw * scale) / 2 - viewRect.x * scale;
+      const oy = (size - bh * scale) / 2 - viewRect.y * scale;
 
       for (const p of poses) {
+        if (p.opacity <= 0.001) continue;
         ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.opacity));
         ctx.translate(ox + p.x * scale, oy + p.y * scale);
         ctx.rotate(p.rotation);
-        ctx.scale(scale, scale);
-        ctx.drawImage(
-          source,
-          p.frame.x,
-          p.frame.y,
-          p.frame.w,
-          p.frame.h,
-          -p.pivot.x,
-          -p.pivot.y,
-          p.frame.w,
-          p.frame.h,
-        );
+        ctx.scale(scale * p.scaleX, scale * p.scaleY);
+        drawPuppetPart(ctx, source, p, puppet.parts[p.name]?.tint);
         ctx.restore();
       }
 

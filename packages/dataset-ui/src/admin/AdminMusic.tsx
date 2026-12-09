@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { datasetAdminApi as adminApi } from "./datasetAdminApi";
+import { ListPaginationBar, useListPagination } from "./listPagination";
 
 type MusicWave = "peace" | "battle" | "lobby";
 
@@ -110,6 +111,16 @@ export default function AdminMusic() {
       );
     });
   }, [tracks, query, metaByKey, wave]);
+
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalPages,
+    total,
+    pagedItems,
+  } = useListPagination(visibleTracks);
 
   const saveDescription = async (trackId: string) => {
     const key = metaKey(wave, trackId);
@@ -258,7 +269,10 @@ export default function AdminMusic() {
 
       <Tabs
         value={wave}
-        onChange={(_, v: MusicWave) => setWave(v)}
+        onChange={(_, v: MusicWave) => {
+          setWave(v);
+          setPage(1);
+        }}
         sx={{
           mb: 2,
           borderBottom: 1,
@@ -309,7 +323,10 @@ export default function AdminMusic() {
             label="Поиск"
             placeholder="id / описание"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             sx={{
               minWidth: 180,
               flex: 1,
@@ -368,13 +385,24 @@ export default function AdminMusic() {
         </Typography>
       </Paper>
 
+      <Box sx={{ mb: 1.5 }}>
+        <ListPaginationBar
+          page={page}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          total={total}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
+      </Box>
+
       {loading ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
           <CircularProgress sx={{ color: "rgba(184, 134, 11, 0.9)" }} />
         </Box>
       ) : (
         <Stack spacing={1.25}>
-          {visibleTracks.map((track) => {
+          {pagedItems.map((track) => {
             const busy = deletingId === track.id;
             const key = metaKey(wave, track.id);
             return (

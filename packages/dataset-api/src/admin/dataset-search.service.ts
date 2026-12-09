@@ -256,17 +256,22 @@ export class DatasetSearchService implements OnModuleInit {
     const puppets = asArray<{
       id?: string;
       description?: string;
+      tags?: string[];
     }>(this.safeRead("puppets.json"));
     for (const row of puppets) {
       const id = String(row.id ?? "").trim();
       if (!id) continue;
       const text = String(row.description ?? "").trim();
+      const tags = Array.isArray(row.tags)
+        ? row.tags.map((t) => String(t).trim()).filter(Boolean)
+        : [];
+      const tagText = tags.join(" ");
       rows.push({
         type: "puppets",
         id,
         title: id,
-        text,
-        haystack: `${id} ${text}`.toLowerCase(),
+        text: tagText ? `${text} [${tagText}]` : text,
+        haystack: `${id} ${text} ${tagText}`.toLowerCase(),
       });
     }
 

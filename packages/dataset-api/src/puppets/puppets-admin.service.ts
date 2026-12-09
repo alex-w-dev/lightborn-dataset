@@ -67,16 +67,23 @@ export class AdminPuppetsService {
     }
   }
 
-  async create(idRaw: string, description = ""): Promise<PuppetAsset> {
+  async create(
+    idRaw: string,
+    description = "",
+    tags: string[] = [],
+  ): Promise<PuppetAsset> {
     const id = this.parseId(idRaw);
     const rows = await this.readCatalog();
     if (rows.some((r) => r.id === id)) {
       throw new BadRequestException(`Puppet already exists: ${id}`);
     }
-    const entry: PuppetAsset = {
-      id,
-      description: String(description ?? "").trim(),
-    };
+    const entry = parsePuppetsFile([
+      {
+        id,
+        description: String(description ?? "").trim(),
+        tags: Array.isArray(tags) ? tags : [],
+      },
+    ])[0]!;
     rows.push(entry);
     rows.sort((a, b) => a.id.localeCompare(b.id, "en"));
     await this.writeCatalog(rows);

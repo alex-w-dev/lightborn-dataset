@@ -13,12 +13,10 @@ import {
   Divider,
   Dialog,
   FormControlLabel,
-  MenuItem,
   Switch,
   List,
   ListItemButton,
   ListItemText,
-  Pagination,
   Paper,
   Stack,
   TextField,
@@ -37,10 +35,10 @@ import { ADMIN_GAME_ICON_LIST_PREVIEW_SIZES } from "@l-fight/shared-ui/constants
 import { buildGameIconUrl } from "@l-fight/shared-ui/config/game-icons-cdn";
 import { datasetAdminApi as adminApi } from "./datasetAdminApi";
 import SquareCropDialog from "./SquareCropDialog";
+import { ListPaginationBar, useListPagination } from "./listPagination";
 
 export type GameIconKindTab = "items" | "skills" | "ui";
 
-const PAGE_SIZE = 50;
 const S3_CHECK_CONCURRENCY = 8;
 const S3_CACHE_STORAGE_KEY = "admin-game-icons-s3-cache-v1";
 const LIST_FILTERS_STORAGE_KEY = "admin-game-icons-list-filters-v3";
@@ -263,8 +261,6 @@ export default function AdminGameIcons({ kind }: { kind: GameIconKindTab }) {
   const { icons, descriptions, iconRenameMap } = catalog;
 
   const [selectedIcon, setSelectedIcon] = useState<string>(icons[0] ?? "");
-  const [page, setPage] = useState(1);
-  const [pageInput, setPageInput] = useState("1");
   const [prompt, setPrompt] = useState("");
   const [applying, setApplying] = useState(false);
   const [restoringFromS3, setRestoringFromS3] = useState(false);
@@ -493,11 +489,16 @@ export default function AdminGameIcons({ kind }: { kind: GameIconKindTab }) {
     },
     [showOnlyNotPendingSync, visibleIcons],
   );
-  const totalPages = Math.max(1, Math.ceil(visibleIcons.length / PAGE_SIZE));
-  const pagedIcons = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE;
-    return visibleIcons.slice(start, start + PAGE_SIZE);
-  }, [visibleIcons, page]);
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalPages,
+    total: visibleTotal,
+    pagedItems: pagedIcons,
+    pageOfIndex,
+  } = useListPagination(visibleIcons);
 
   const checkS3IconExists = (icon: string): Promise<boolean> => {
     return new Promise((resolve) => {
@@ -545,16 +546,6 @@ export default function AdminGameIcons({ kind }: { kind: GameIconKindTab }) {
   }, [pagedIcons]);
 
   useEffect(() => {
-    if (page > totalPages) {
-      setPage(totalPages);
-    }
-  }, [page, totalPages]);
-
-  useEffect(() => {
-    setPageInput(String(Math.min(page, totalPages)));
-  }, [page, totalPages]);
-
-  useEffect(() => {
     if (!deepLinkQ) return;
     if (!icons.includes(deepLinkQ)) return;
     if (kind !== "ui" && gameIconImgKind(deepLinkQ) !== kind) return;
@@ -565,8 +556,8 @@ export default function AdminGameIcons({ kind }: { kind: GameIconKindTab }) {
     if (!deepLinkQ) return;
     const idx = visibleIcons.indexOf(deepLinkQ);
     if (idx < 0) return;
-    setPage(Math.floor(idx / PAGE_SIZE) + 1);
-  }, [deepLinkQ, visibleIcons]);
+    setPage(pageOfIndex(idx));
+  }, [deepLinkQ, visibleIcons, pageOfIndex, setPage]);
 
   const prevVisibleIconsRef = useRef(visibleIcons);
   useEffect(() => {
@@ -1103,17 +1094,6 @@ export default function AdminGameIcons({ kind }: { kind: GameIconKindTab }) {
   };
 
 
-  const handlePageInputCommit = () => {
-    const parsed = Number(pageInput.trim());
-    if (!Number.isFinite(parsed)) {
-      setPageInput(String(Math.min(page, totalPages)));
-      return;
-    }
-    const normalized = Math.max(1, Math.min(totalPages, Math.floor(parsed)));
-    setPage(normalized);
-    setPageInput(String(normalized));
-  };
-
   return (
     <Stack direction="row" spacing={2} sx={{ px: 2, pb: 2 }}>
       <Paper
@@ -1238,33 +1218,13 @@ export default function AdminGameIcons({ kind }: { kind: GameIconKindTab }) {
               
             </Stack>
           </Stack>
-          <Pagination
-            count={totalPages}
-            page={Math.min(page, totalPages)}
-            onChange={(_e, value) => setPage(value)}
-            size="small"
-            showFirstButton
-            showLastButton
-          />
-          <TextField
-            size="small"
-            label="Страница"
-            value={pageInput}
-            onChange={(e) => setPageInput(e.target.value)}
-            onBlur={handlePageInputCommit}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                handlePageInputCommit();
-              }
-            }}
-            inputProps={{
-              inputMode: "numeric",
-              pattern: "[0-9]*",
-              min: 1,
-              max: totalPages,
-            }}
-            sx={{ maxWidth: 120 }}
+          <ListPaginationBar
+            page={page}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            total={visibleTotal}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
           />
           {s3Checking ? (
             <Typography variant="caption" sx={{ opacity: 0.7 }}>

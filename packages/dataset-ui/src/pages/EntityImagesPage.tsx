@@ -20,6 +20,10 @@ import {
   uploadEntityImage,
   upsertCatalogRow,
 } from "../api";
+import {
+  ListPaginationBar,
+  useListPagination,
+} from "../admin/listPagination";
 
 type Props = {
   catalogKey: string;
@@ -74,6 +78,16 @@ export function EntityImagesPage({ catalogKey, title, entityType }: Props) {
     );
   }, [filter, rows]);
 
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalPages,
+    total,
+    pagedItems,
+  } = useListPagination(filtered);
+
   const selected = rows.find((r) => r.id === selectedId) ?? null;
   useEffect(() => {
     setDraft(selected?.description ?? "");
@@ -91,11 +105,22 @@ export function EntityImagesPage({ catalogKey, title, entityType }: Props) {
         size="small"
         label="Фильтр"
         value={filter}
-        onChange={(e) => setFilter(e.target.value)}
+        onChange={(e) => {
+          setFilter(e.target.value);
+          setPage(1);
+        }}
+      />
+      <ListPaginationBar
+        page={page}
+        totalPages={totalPages}
+        pageSize={pageSize}
+        total={total}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
       />
       <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
         <Paper sx={{ flex: 1, maxHeight: 520, overflow: "auto", p: 1 }}>
-          {filtered.map((row) => (
+          {pagedItems.map((row) => (
             <Box
               key={row.id}
               onClick={() => setSelectedId(row.id)}

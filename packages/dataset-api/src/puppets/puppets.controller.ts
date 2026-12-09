@@ -32,10 +32,13 @@ export class PuppetsController {
   }
 
   @Post()
-  async create(@Body() body: { id?: string; description?: string }) {
+  async create(
+    @Body() body: { id?: string; description?: string; tags?: string[] },
+  ) {
     const entry = await this.puppets.create(
       String(body?.id ?? ""),
       body?.description,
+      body?.tags,
     );
     return { ok: true, puppet: entry };
   }

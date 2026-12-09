@@ -25,6 +25,7 @@ import { clientPublicUrl } from "../clientPublicUrl";
 import AdminSfxCutDialog, {
   type SfxCutSegment,
 } from "./AdminSfxCutDialog";
+import { ListPaginationBar, useListPagination } from "./listPagination";
 
 type SfxMetaRow = { id: string; description: string };
 
@@ -176,7 +177,7 @@ export default function AdminSfx() {
     }
   };
 
-  const grouped = useMemo(() => {
+  const flatGroups = useMemo(() => {
     const map = new Map<string, SfxCatalogEntry[]>();
     for (const entry of filtered) {
       const cat = categoryOf(entry.id);
@@ -184,21 +185,46 @@ export default function AdminSfx() {
       if (list) list.push(entry);
       else map.set(cat, [entry]);
     }
-    return [...map.entries()]
-      .sort(([a], [b]) =>
-        categoryLabel(a).localeCompare(categoryLabel(b), "ru"),
-      )
-      .map(([cat, entries]) => {
-        // Варианты одного id — одна группа; каждая группа с новой строки.
-        const byId = new Map<SfxId, SfxCatalogEntry[]>();
-        for (const entry of entries) {
-          const list = byId.get(entry.id);
-          if (list) list.push(entry);
-          else byId.set(entry.id, [entry]);
-        }
-        return [cat, [...byId.values()]] as const;
-      });
+    const out: Array<{ cat: string; group: SfxCatalogEntry[] }> = [];
+    for (const [cat, entries] of [...map.entries()].sort(([a], [b]) =>
+      categoryLabel(a).localeCompare(categoryLabel(b), "ru"),
+    )) {
+      const byId = new Map<SfxId, SfxCatalogEntry[]>();
+      for (const entry of entries) {
+        const list = byId.get(entry.id);
+        if (list) list.push(entry);
+        else byId.set(entry.id, [entry]);
+      }
+      for (const group of byId.values()) {
+        out.push({ cat, group });
+      }
+    }
+    return out;
   }, [filtered]);
+
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalPages,
+    total,
+    pagedItems,
+  } = useListPagination(flatGroups);
+
+  const pagedGrouped = useMemo(() => {
+    const order: string[] = [];
+    const map = new Map<string, SfxCatalogEntry[][]>();
+    for (const { cat, group } of pagedItems) {
+      const list = map.get(cat);
+      if (list) list.push(group);
+      else {
+        order.push(cat);
+        map.set(cat, [group]);
+      }
+    }
+    return order.map((cat) => [cat, map.get(cat)!] as const);
+  }, [pagedItems]);
 
   const play = (assetKey: string) => {
     const audio = new Audio(sfxAssetUrl(assetKey, cacheBustByKey[assetKey]));
@@ -429,7 +455,10 @@ export default function AdminSfx() {
             label="Поиск"
             placeholder="sfx_hit_miss / промах"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             sx={{
               minWidth: 220,
               flex: 1,
@@ -476,8 +505,17 @@ export default function AdminSfx() {
         </Typography>
       </Paper>
 
+      <ListPaginationBar
+        page={page}
+        totalPages={totalPages}
+        pageSize={pageSize}
+        total={total}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
+
       <Stack spacing={2}>
-        {grouped.map(([cat, idGroups]) => (
+        {pagedGrouped.map(([cat, idGroups]) => (
           <Paper
             key={cat}
             sx={{
@@ -702,7 +740,7 @@ export default function AdminSfx() {
             </Stack>
           </Paper>
         ))}
-        {grouped.length === 0 ? (
+        {total === 0 ? (
           <Typography sx={{ color: "rgba(255,255,255,0.5)" }}>
             Ничего не найдено
           </Typography>

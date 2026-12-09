@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { assetUrl } from "@l-fight/shared-ui/config/game-icons-cdn";
 import { datasetAdminApi as adminApi } from "./datasetAdminApi";
+import { ListPaginationBar, useListPagination } from "./listPagination";
 
 type BackgroundEntry = {
   id: string;
@@ -86,6 +87,16 @@ export default function AdminBackgrounds() {
       );
     });
   }, [filter, rows, rolesForId]);
+
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalPages,
+    total,
+    pagedItems,
+  } = useListPagination(filtered);
 
   const selected = rows.find((r) => r.id === selectedId) ?? null;
   const s3Set = useMemo(() => new Set(s3Files), [s3Files]);
@@ -178,11 +189,22 @@ export default function AdminBackgrounds() {
         size="small"
         label="Фильтр"
         value={filter}
-        onChange={(e) => setFilter(e.target.value)}
+        onChange={(e) => {
+          setFilter(e.target.value);
+          setPage(1);
+        }}
+      />
+      <ListPaginationBar
+        page={page}
+        totalPages={totalPages}
+        pageSize={pageSize}
+        total={total}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
       />
       <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
         <Paper sx={{ flex: 1, maxHeight: 560, overflow: "auto", p: 1 }}>
-          {filtered.map((row) => {
+          {pagedItems.map((row) => {
             const onS3 = s3Set.has(row.id);
             return (
               <Box

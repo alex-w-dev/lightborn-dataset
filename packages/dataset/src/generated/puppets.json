@@ -1,10 +1,845 @@
 [
   {
-    "id": "pup_kenney_man",
-    "description": "Kenney Modular Characters (CC0) cutout man. Idle/Walk. Team color #3498db on shirt/arms. Source: kenney.nl/assets/modular-characters"
+    "id": "pup_sw_alchemist_customer",
+    "description": "Hooded cultist in a long split robe with hanging tail panels. Face hidden behind dark goggles with glowing white slits and a black lower mask; stony grey-brown head texture. Dark fantasy hand-drawn look.",
+    "tags": [
+      "character",
+      "npc",
+      "humanoid",
+      "cultist",
+      "hooded",
+      "masked",
+      "goggles",
+      "robe",
+      "dark fantasy",
+      "hand-drawn",
+      "sketch",
+      "enemy",
+      "villager"
+    ]
   },
   {
-    "id": "pup_proto_person",
-    "description": "Geometric cutout proto-person (Idle/Walk). Team color #4a90d9. Placeholder for CC0 puppet packs."
+    "id": "pup_sw_alchemist_generator1",
+    "description": "Collectible fantasy flower on a small mound: layered petals that sway, with sparkle collect FX when harvested. Soft occult garden plant.",
+    "tags": [
+      "prop",
+      "plant",
+      "flower",
+      "collectible",
+      "resource",
+      "harvest",
+      "nature",
+      "garden",
+      "dark fantasy",
+      "hand-drawn",
+      "idle",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_alchemist_generator2",
+    "description": "Twisted magical tree or bush with many leaf clusters on branching limbs. Sways as a harvestable nature resource node.",
+    "tags": [
+      "prop",
+      "plant",
+      "tree",
+      "bush",
+      "leaves",
+      "collectible",
+      "resource",
+      "harvest",
+      "nature",
+      "dark fantasy",
+      "hand-drawn",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_alchemist_generator3",
+    "description": "Screaming stone gargoyle pedestal: horned skull-maw with bat wings, blue magical fire and smoke rising from the open mouth. Stationary occult shrine node.",
+    "tags": [
+      "prop",
+      "statue",
+      "gargoyle",
+      "monster",
+      "demon",
+      "fire",
+      "magic",
+      "collectible",
+      "resource",
+      "dark fantasy",
+      "gothic",
+      "hand-drawn",
+      "generator",
+      "shrine"
+    ]
+  },
+  {
+    "id": "pup_sw_alchemist_main",
+    "description": "Eccentric alchemist: pale skin, wild black hair with white streaks, pointed grey goatee, monocle, scarf and apron over a patched coat. Hand-drawn dark fantasy worker.",
+    "tags": [
+      "character",
+      "human",
+      "humanoid",
+      "alchemist",
+      "mage",
+      "scientist",
+      "bearded",
+      "monocle",
+      "apron",
+      "worker",
+      "hero",
+      "dark fantasy",
+      "hand-drawn",
+      "sketch"
+    ]
+  },
+  {
+    "id": "pup_sw_alchemist_shop",
+    "description": "Occult merchant stall with abacus, hanging seed pouches, papers and letters on a wooden shop base. Fantasy market counter prop.",
+    "tags": [
+      "prop",
+      "building",
+      "shop",
+      "stall",
+      "market",
+      "merchant",
+      "furniture",
+      "abacus",
+      "dark fantasy",
+      "hand-drawn"
+    ]
+  },
+  {
+    "id": "pup_sw_alchemist_trashbin",
+    "description": "Iron cooking cauldron on stubby legs with handles, inner glow, sparks and flame. Alchemy waste bin / boiling pot prop.",
+    "tags": [
+      "prop",
+      "cauldron",
+      "pot",
+      "container",
+      "trash",
+      "fire",
+      "alchemy",
+      "furniture",
+      "dark fantasy",
+      "hand-drawn"
+    ]
+  },
+  {
+    "id": "pup_sw_alchemist_workbench",
+    "description": "Alchemist workbench with glowing eye holes, nail studs, red fire glow and lightning sparks during craft. Magical crafting table.",
+    "tags": [
+      "prop",
+      "workbench",
+      "crafting",
+      "table",
+      "station",
+      "furniture",
+      "magic",
+      "alchemy",
+      "dark fantasy",
+      "hand-drawn"
+    ]
+  },
+  {
+    "id": "pup_sw_boxboy_customer",
+    "description": "Round-headed cardboard-box villager with simple face, shorts, shoes and a hand basket. Soft flat cartoon NPC customer.",
+    "tags": [
+      "character",
+      "npc",
+      "humanoid",
+      "villager",
+      "customer",
+      "cardboard",
+      "basket",
+      "cute",
+      "cartoon",
+      "flat",
+      "chibi"
+    ]
+  },
+  {
+    "id": "pup_sw_boxboy_generator1",
+    "description": "Slime puddle with ripples, bubbles and goo blobs — a harvestable slime resource pond that can be emptied.",
+    "tags": [
+      "prop",
+      "slime",
+      "puddle",
+      "liquid",
+      "bubbles",
+      "collectible",
+      "resource",
+      "harvest",
+      "nature",
+      "cartoon",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_boxboy_generator2",
+    "description": "Cute orange capybara sitting in a small pond with tree and water splash. Animal resource node you can collect from.",
+    "tags": [
+      "prop",
+      "animal",
+      "capybara",
+      "creature",
+      "pond",
+      "water",
+      "tree",
+      "collectible",
+      "resource",
+      "cute",
+      "cartoon",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_boxboy_generator3",
+    "description": "Plump pink-orange one-eyed bird blob with tiny beak, crest and iron element bit. Quirky collectible bird creature.",
+    "tags": [
+      "character",
+      "creature",
+      "animal",
+      "bird",
+      "monster",
+      "cute",
+      "round",
+      "pink",
+      "collectible",
+      "resource",
+      "cartoon",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_boxboy_main",
+    "description": "Worker kid in a cardboard-box costume with paper wings, floppy hat, messy hair and simple shoes. Soft geometric cartoon style.",
+    "tags": [
+      "character",
+      "human",
+      "humanoid",
+      "worker",
+      "hero",
+      "cardboard",
+      "box",
+      "wings",
+      "hat",
+      "cute",
+      "cartoon",
+      "flat",
+      "chibi"
+    ]
+  },
+  {
+    "id": "pup_sw_boxboy_shop",
+    "description": "Tree-stump shop counter with double doors, leafy branch and a happy face decoration. Whimsical market stall prop.",
+    "tags": [
+      "prop",
+      "building",
+      "shop",
+      "stall",
+      "tree",
+      "doors",
+      "market",
+      "furniture",
+      "cute",
+      "cartoon"
+    ]
+  },
+  {
+    "id": "pup_sw_boxboy_trashbin",
+    "description": "Living cardboard box bin with flapping paper wings, sticking tongues and an urn lid. Silly monster trash container.",
+    "tags": [
+      "prop",
+      "container",
+      "trash",
+      "box",
+      "cardboard",
+      "monster",
+      "wings",
+      "cute",
+      "cartoon",
+      "furniture"
+    ]
+  },
+  {
+    "id": "pup_sw_boxboy_workbench",
+    "description": "Simple white crafting table with blueprint overlay. Minimal cartoon workbench station.",
+    "tags": [
+      "prop",
+      "workbench",
+      "crafting",
+      "table",
+      "station",
+      "blueprint",
+      "furniture",
+      "cartoon",
+      "flat"
+    ]
+  },
+  {
+    "id": "pup_sw_gnomes_customer",
+    "description": "Chubby fairy-tale customer gnome: big hat, bushy mustache, dress/tunic and portal suck-in FX. Soft storybook NPC.",
+    "tags": [
+      "character",
+      "npc",
+      "gnome",
+      "humanoid",
+      "villager",
+      "customer",
+      "mustache",
+      "hat",
+      "fairy tale",
+      "cute",
+      "cartoon"
+    ]
+  },
+  {
+    "id": "pup_sw_gnomes_generator1",
+    "description": "Sparkling star crystal cluster with glowing particles — a fairy-tale gem resource you can collect.",
+    "tags": [
+      "prop",
+      "crystal",
+      "star",
+      "gem",
+      "magic",
+      "collectible",
+      "resource",
+      "harvest",
+      "fairy tale",
+      "shiny",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_gnomes_generator2",
+    "description": "Blue glass jar or can with rope and blue magical fire inside, shedding blue particles. Alchemy flask resource node.",
+    "tags": [
+      "prop",
+      "jar",
+      "bottle",
+      "glass",
+      "fire",
+      "magic",
+      "collectible",
+      "resource",
+      "fairy tale",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_gnomes_generator3",
+    "description": "Harvestable pumpkin with fungi/mushroom collect burst. Autumn fairy-tale crop resource.",
+    "tags": [
+      "prop",
+      "plant",
+      "pumpkin",
+      "mushroom",
+      "fungi",
+      "food",
+      "crop",
+      "collectible",
+      "resource",
+      "harvest",
+      "fairy tale",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_gnomes_main",
+    "description": "Friendly worker gnome with oversized pointed hat (ear flaps), white beard/whiskers area, collar and simple pants. Fairy-tale craftsman.",
+    "tags": [
+      "character",
+      "gnome",
+      "humanoid",
+      "worker",
+      "hero",
+      "hat",
+      "bearded",
+      "fairy tale",
+      "cute",
+      "cartoon",
+      "villager"
+    ]
+  },
+  {
+    "id": "pup_sw_gnomes_shop",
+    "description": "Gnome storefront with crystal displays, star ornaments and opening left/right covers. Magical boutique stall.",
+    "tags": [
+      "prop",
+      "building",
+      "shop",
+      "stall",
+      "crystal",
+      "market",
+      "furniture",
+      "fairy tale",
+      "cute"
+    ]
+  },
+  {
+    "id": "pup_sw_gnomes_trashbin",
+    "description": "Trash monster bin with a wide jaw muzzle, smoke and buzzing flies. Fairy-tale dumpster creature prop.",
+    "tags": [
+      "prop",
+      "container",
+      "trash",
+      "monster",
+      "jaw",
+      "flies",
+      "smoke",
+      "furniture",
+      "fairy tale",
+      "cartoon"
+    ]
+  },
+  {
+    "id": "pup_sw_gnomes_workbench",
+    "description": "Gnome crafting bench with a bright shine accent. Simple fairy-tale work table.",
+    "tags": [
+      "prop",
+      "workbench",
+      "crafting",
+      "table",
+      "station",
+      "furniture",
+      "fairy tale",
+      "cartoon"
+    ]
+  },
+  {
+    "id": "pup_sw_patapon_customer",
+    "description": "Round Patapon-like tribal customer with hat, hinged lids/mouth parts and spark FX. Monochrome silhouette NPC.",
+    "tags": [
+      "character",
+      "npc",
+      "creature",
+      "tribal",
+      "patapon",
+      "round",
+      "hat",
+      "silhouette",
+      "monochrome",
+      "minimal",
+      "customer"
+    ]
+  },
+  {
+    "id": "pup_sw_patapon_generator1",
+    "description": "Simple grey stone resource rock for harvesting. Minimal tribal prop.",
+    "tags": [
+      "prop",
+      "stone",
+      "rock",
+      "mineral",
+      "collectible",
+      "resource",
+      "harvest",
+      "nature",
+      "minimal",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_patapon_generator2",
+    "description": "Leafy tree that can be chopped down to a stump — swaying foliage then harvest/empty states. Tribal forest resource.",
+    "tags": [
+      "prop",
+      "plant",
+      "tree",
+      "leaves",
+      "wood",
+      "collectible",
+      "resource",
+      "harvest",
+      "nature",
+      "chop",
+      "minimal",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_patapon_generator3",
+    "description": "Iron ore chunk / metal resource node in a flat tribal art style.",
+    "tags": [
+      "prop",
+      "iron",
+      "ore",
+      "metal",
+      "mineral",
+      "collectible",
+      "resource",
+      "harvest",
+      "minimal",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_patapon_main",
+    "description": "White geometric Patapon-like worker: diamond body, vented half-disc head, apron ropes, stick limbs and big pupil eye. High-contrast monochrome silhouette.",
+    "tags": [
+      "character",
+      "creature",
+      "tribal",
+      "patapon",
+      "worker",
+      "hero",
+      "geometric",
+      "silhouette",
+      "monochrome",
+      "minimal",
+      "apron"
+    ]
+  },
+  {
+    "id": "pup_sw_patapon_shop",
+    "description": "Minimal tribal shop booth with green light accents and shine. Flat silhouette market prop.",
+    "tags": [
+      "prop",
+      "building",
+      "shop",
+      "stall",
+      "market",
+      "light",
+      "minimal",
+      "silhouette",
+      "furniture"
+    ]
+  },
+  {
+    "id": "pup_sw_patapon_trashbin",
+    "description": "Tribal trashbin base with glowing light slits / hole. Minimal waste container prop.",
+    "tags": [
+      "prop",
+      "container",
+      "trash",
+      "light",
+      "minimal",
+      "silhouette",
+      "furniture"
+    ]
+  },
+  {
+    "id": "pup_sw_patapon_workbench",
+    "description": "Tribal crafting workbench with a row of work lights. Minimal station prop.",
+    "tags": [
+      "prop",
+      "workbench",
+      "crafting",
+      "table",
+      "station",
+      "light",
+      "furniture",
+      "minimal"
+    ]
+  },
+  {
+    "id": "pup_sw_robots_customer",
+    "description": "Cute lamp-headed service robot with chest panel, antenna ears, stick legs and happy face overlay. Soft sci-fi NPC bot.",
+    "tags": [
+      "character",
+      "npc",
+      "robot",
+      "bot",
+      "machine",
+      "sci-fi",
+      "cute",
+      "lamp",
+      "customer",
+      "cartoon"
+    ]
+  },
+  {
+    "id": "pup_sw_robots_generator1",
+    "description": "Stone resource rock with collect sparkles in a clean robot-themed pack style.",
+    "tags": [
+      "prop",
+      "stone",
+      "rock",
+      "mineral",
+      "collectible",
+      "resource",
+      "harvest",
+      "sci-fi",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_robots_generator2",
+    "description": "Segmented stylized tree (bottom / mid / top pieces) that sways and can be harvested. Sci-fi nature resource.",
+    "tags": [
+      "prop",
+      "plant",
+      "tree",
+      "wood",
+      "collectible",
+      "resource",
+      "harvest",
+      "nature",
+      "sci-fi",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_robots_generator3",
+    "description": "Iron / metal ore resource node with collect FX. Industrial harvest prop.",
+    "tags": [
+      "prop",
+      "iron",
+      "ore",
+      "metal",
+      "mineral",
+      "collectible",
+      "resource",
+      "harvest",
+      "sci-fi",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_robots_main",
+    "description": "Friendly white robot worker with blue glowing visor smile, green cranial accent, antennae, articulated fingers and chunky shoulders. Clean cartoon sci-fi hero bot.",
+    "tags": [
+      "character",
+      "robot",
+      "bot",
+      "machine",
+      "worker",
+      "hero",
+      "sci-fi",
+      "cute",
+      "visor",
+      "antenna",
+      "cartoon",
+      "companion"
+    ]
+  },
+  {
+    "id": "pup_sw_robots_shop",
+    "description": "Robotic shop chest on a pedestal: lid opens with shine streaks. Sci-fi market chest counter.",
+    "tags": [
+      "prop",
+      "building",
+      "shop",
+      "chest",
+      "container",
+      "market",
+      "sci-fi",
+      "furniture"
+    ]
+  },
+  {
+    "id": "pup_sw_robots_trashbin",
+    "description": "Industrial trash unit with pillars, chewing mouth and debris bits. Robot-world waste machine.",
+    "tags": [
+      "prop",
+      "container",
+      "trash",
+      "machine",
+      "debris",
+      "sci-fi",
+      "furniture",
+      "monster"
+    ]
+  },
+  {
+    "id": "pup_sw_robots_workbench",
+    "description": "Clean sci-fi crafting workbench with a bright shine accent. Robot workshop station.",
+    "tags": [
+      "prop",
+      "workbench",
+      "crafting",
+      "table",
+      "station",
+      "sci-fi",
+      "furniture"
+    ]
+  },
+  {
+    "id": "pup_sw_vikings_customer",
+    "description": "Horned nordic beast-man customer: bone skull-mask with striped horns, glowing red eyes, dark fur face, gold earring and heavy chest. Aggressive fantasy NPC.",
+    "tags": [
+      "character",
+      "npc",
+      "creature",
+      "humanoid",
+      "viking",
+      "demon",
+      "horned",
+      "skull",
+      "mask",
+      "fur",
+      "customer",
+      "dark fantasy",
+      "cartoon"
+    ]
+  },
+  {
+    "id": "pup_sw_vikings_generator1",
+    "description": "Nordic stone resource rock for mining/harvest. Simple outdoor prop.",
+    "tags": [
+      "prop",
+      "stone",
+      "rock",
+      "mineral",
+      "collectible",
+      "resource",
+      "harvest",
+      "viking",
+      "nature",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_vikings_generator2",
+    "description": "Pine-like tree that sways and can disappear / be chopped with a dissolve-out sequence. Harvestable nordic forest tree.",
+    "tags": [
+      "prop",
+      "plant",
+      "tree",
+      "pine",
+      "wood",
+      "collectible",
+      "resource",
+      "harvest",
+      "nature",
+      "viking",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_vikings_generator3",
+    "description": "Iron ore / metal bar resource node in viking pack style.",
+    "tags": [
+      "prop",
+      "iron",
+      "ore",
+      "metal",
+      "mineral",
+      "collectible",
+      "resource",
+      "harvest",
+      "viking",
+      "generator"
+    ]
+  },
+  {
+    "id": "pup_sw_vikings_main",
+    "description": "Stocky viking blacksmith worker with heavy arms, simple tunic body and blunt features. Nordic craftsman hero unit.",
+    "tags": [
+      "character",
+      "human",
+      "humanoid",
+      "viking",
+      "blacksmith",
+      "worker",
+      "hero",
+      "nordic",
+      "craftsman",
+      "cartoon"
+    ]
+  },
+  {
+    "id": "pup_sw_vikings_shop",
+    "description": "Viking shop table with an animated opening treasure chest. Nordic market counter prop.",
+    "tags": [
+      "prop",
+      "building",
+      "shop",
+      "stall",
+      "chest",
+      "treasure",
+      "market",
+      "viking",
+      "furniture"
+    ]
+  },
+  {
+    "id": "pup_sw_vikings_trashbin",
+    "description": "Viking iron cauldron that cycles through boiling states. Cooking pot / waste cauldron prop.",
+    "tags": [
+      "prop",
+      "cauldron",
+      "pot",
+      "container",
+      "trash",
+      "cooking",
+      "viking",
+      "furniture"
+    ]
+  },
+  {
+    "id": "pup_sw_vikings_workbench",
+    "description": "Blacksmith furnace workbench with opening door, flames and blueprint overlay. Hot crafting station.",
+    "tags": [
+      "prop",
+      "workbench",
+      "crafting",
+      "furnace",
+      "fire",
+      "forge",
+      "station",
+      "viking",
+      "furniture"
+    ]
+  },
+  {
+    "id": "pup_warrior_free_p1",
+    "description": "Blonde chibi warrior with peach skin, olive-brown tunic and dark boots. Wields a short notched brown wooden sword/cleaver and a rectangular wooden plank shield with grain.",
+    "tags": [
+      "character",
+      "human",
+      "humanoid",
+      "warrior",
+      "fighter",
+      "hero",
+      "chibi",
+      "blonde",
+      "sword",
+      "shield",
+      "wooden",
+      "melee",
+      "combat"
+    ]
+  },
+  {
+    "id": "pup_warrior_free_p2",
+    "description": "Blonde chibi warrior in olive tunic with grey stone/metal belt buckle. Brown notched sword and wooden shield decorated with a crossed silver double-bit axe emblem.",
+    "tags": [
+      "character",
+      "human",
+      "humanoid",
+      "warrior",
+      "fighter",
+      "hero",
+      "chibi",
+      "blonde",
+      "sword",
+      "shield",
+      "axe",
+      "melee",
+      "combat"
+    ]
+  },
+  {
+    "id": "pup_warrior_free_p3",
+    "description": "Blonde chibi warrior in olive tunic with belt and gold arm trim. Carries a grey metal pickaxe/mattock and a round silver buckler with rim nicks.",
+    "tags": [
+      "character",
+      "human",
+      "humanoid",
+      "warrior",
+      "fighter",
+      "hero",
+      "chibi",
+      "blonde",
+      "pickaxe",
+      "shield",
+      "buckler",
+      "melee",
+      "combat",
+      "miner"
+    ]
   }
 ]

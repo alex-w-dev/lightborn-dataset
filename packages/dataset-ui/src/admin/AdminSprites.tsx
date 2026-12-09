@@ -29,6 +29,7 @@ import {
 } from "@l-fight/dataset";
 import { spriteAtlasUrl } from "@l-fight/shared-ui/config/game-icons-cdn";
 import { datasetAdminApi as adminApi } from "./datasetAdminApi";
+import { ListPaginationBar, useListPagination } from "./listPagination";
 
 /** Основные team-цвета для превью в списке. */
 const TEAM_PREVIEW_COLORS = [
@@ -87,6 +88,16 @@ export default function AdminSprites() {
         r.description.toLowerCase().includes(q),
     );
   }, [filter, rows]);
+
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalPages,
+    total,
+    pagedItems,
+  } = useListPagination(filtered);
 
   const createSprite = async () => {
     const id = newId.trim();
@@ -193,15 +204,27 @@ export default function AdminSprites() {
         size="small"
         label="Filter"
         value={filter}
-        onChange={(e) => setFilter(e.target.value)}
+        onChange={(e) => {
+          setFilter(e.target.value);
+          setPage(1);
+        }}
         sx={{ maxWidth: 360 }}
+      />
+
+      <ListPaginationBar
+        page={page}
+        totalPages={totalPages}
+        pageSize={pageSize}
+        total={total}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
       />
 
       {busy && rows.length === 0 ? (
         <CircularProgress size={24} />
       ) : (
         <Stack spacing={1}>
-          {filtered.map((row) => (
+          {pagedItems.map((row) => (
             <SpriteRow
               key={row.id}
               row={row}
@@ -211,7 +234,7 @@ export default function AdminSprites() {
               onDelete={() => void removeSprite(row.id)}
             />
           ))}
-          {filtered.length === 0 && (
+          {pagedItems.length === 0 && (
             <Typography color="text.secondary">No sprites</Typography>
           )}
         </Stack>

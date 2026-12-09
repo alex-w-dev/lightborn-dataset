@@ -12,7 +12,6 @@ import {
   List,
   ListItemButton,
   ListItemText,
-  Pagination,
   Paper,
   Stack,
   Switch,
@@ -31,8 +30,8 @@ import {
 } from "@l-fight/dataset";
 import { datasetAdminApi as adminApi } from "./datasetAdminApi";
 import SquareCropDialog from "./SquareCropDialog";
+import { ListPaginationBar, useListPagination } from "./listPagination";
 
-const PAGE_SIZE = 50;
 const FILTERS_STORAGE_KEY = "admin-icon-retouch-filters-v1";
 
 export const DEFAULT_ICON_RETOUCH_PROMPT = ICON_RETOUCH_PROMPT_TEMPLATE;
@@ -191,8 +190,6 @@ function PreviewImage({ src, size, alt }: { src: string; size: number; alt: stri
 export default function AdminIconRetouch() {
   const [icons, setIcons] = useState<string[]>([]);
   const [selectedIcon, setSelectedIcon] = useState("");
-  const [page, setPage] = useState(1);
-  const [pageInput, setPageInput] = useState("1");
   const [prompt, setPrompt] = useState(DEFAULT_ICON_RETOUCH_PROMPT);
   const [filters, setFilters] = useState(readFilters);
   const [updatedLocallyIcons, setUpdatedLocallyIcons] = useState<Set<string>>(
@@ -297,12 +294,16 @@ export default function AdminIconRetouch() {
   }, [filters, icons, updatedInS3Icons, updatedLocallyIcons]);
   visibleIconsRef.current = visibleIcons;
 
-  const totalPages = Math.max(1, Math.ceil(visibleIcons.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pagedIcons = useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE;
-    return visibleIcons.slice(start, start + PAGE_SIZE);
-  }, [safePage, visibleIcons]);
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalPages,
+    total: visibleTotal,
+    pagedItems: pagedIcons,
+    pageOfIndex,
+  } = useListPagination(visibleIcons);
 
   useEffect(() => {
     const prevVisible = prevVisibleIconsRef.current;
@@ -319,11 +320,9 @@ export default function AdminIconRetouch() {
       setSelectedIcon(visibleIcons[0] ?? "");
       return;
     }
-    const nextPage = Math.floor(visibleIcons.indexOf(next) / PAGE_SIZE) + 1;
-    setPage(nextPage);
-    setPageInput(String(nextPage));
+    setPage(pageOfIndex(visibleIcons.indexOf(next)));
     setSelectedIcon(next);
-  }, [selectedIcon, visibleIcons]);
+  }, [selectedIcon, visibleIcons, pageOfIndex, setPage]);
 
   const bumpLocal = useCallback((icon: string) => {
     setLocalV((prev) => ({ ...prev, [icon]: Date.now() }));
@@ -375,16 +374,17 @@ export default function AdminIconRetouch() {
     };
   }, []);
 
-  const advanceAfterSave = useCallback((icon: string) => {
-    const list = visibleIconsRef.current;
-    const idx = list.indexOf(icon);
-    if (idx < 0 || idx + 1 >= list.length) return;
-    const next = list[idx + 1];
-    const nextPage = Math.floor((idx + 1) / PAGE_SIZE) + 1;
-    setPage(nextPage);
-    setPageInput(String(nextPage));
-    setSelectedIcon(next);
-  }, []);
+  const advanceAfterSave = useCallback(
+    (icon: string) => {
+      const list = visibleIconsRef.current;
+      const idx = list.indexOf(icon);
+      if (idx < 0 || idx + 1 >= list.length) return;
+      const next = list[idx + 1];
+      setPage(pageOfIndex(idx + 1));
+      setSelectedIcon(next);
+    },
+    [pageOfIndex, setPage],
+  );
 
   const handleSaveRawAndApplyBlob = useCallback(
     async (
@@ -716,17 +716,6 @@ export default function AdminIconRetouch() {
     }
   };
 
-  const commitPage = () => {
-    const parsed = Number(pageInput.trim());
-    if (!Number.isFinite(parsed)) {
-      setPageInput(String(safePage));
-      return;
-    }
-    const normalized = Math.max(1, Math.min(totalPages, Math.floor(parsed)));
-    setPage(normalized);
-    setPageInput(String(normalized));
-  };
-
   return (
     <Stack direction="row" spacing={2} sx={{ px: 2, pb: 2 }}>
       <Paper
@@ -780,34 +769,14 @@ export default function AdminIconRetouch() {
               iconsNeed ? ` (${iconsNeed})` : ""
             }`}
           />
-          <Pagination
-            count={totalPages}
-            page={safePage}
-            onChange={(_e, value) => {
-              setPage(value);
-              setPageInput(String(value));
-            }}
-            size="small"
-            showFirstButton
-            showLastButton
+          <ListPaginationBar
+            page={page}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            total={visibleTotal}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
           />
-          <TextField
-            size="small"
-            label="Страница"
-            value={pageInput}
-            onChange={(e) => setPageInput(e.target.value)}
-            onBlur={commitPage}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                commitPage();
-              }
-            }}
-            sx={{ maxWidth: 120 }}
-          />
-          <Typography variant="caption" sx={{ opacity: 0.7 }}>
-            Предметы: {visibleIcons.length}
-          </Typography>
         </Box>
         <List dense>
           {pagedIcons.map((icon) => (

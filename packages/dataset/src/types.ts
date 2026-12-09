@@ -117,7 +117,10 @@ export type SpriteSheetData = {
 /** Запись в puppets.json (S3 `puppets/{id}/atlas.png` + `puppet.json`). */
 export interface PuppetAsset {
   id: string;
+  /** Что это визуально: внешность, роль объекта — без источника и списка анимаций. */
   description: string;
+  /** Свободные теги для фильтра (`character`, `plant`, `robot`, стиль…). */
+  tags: string[];
 }
 
 /** Кусок персонажа на атласе. */
@@ -129,14 +132,25 @@ export type PuppetPartData = {
   parent: string | null;
   /** Порядок отрисовки (больше — выше). */
   z: number;
+  /**
+   * Tint слота Spine (`#rrggbb` / `#rrggbbaa`), multiply на текстуру.
+   * Пример: eye `#fed700ff` — белый спрайт становится жёлтым.
+   */
+  tint?: string;
 };
 
-/** Локальный трансформ куска в ключе анимации. */
+/** Локальный трансформ куска в ключе анимации (Spine-совместимый cutout). */
 export type PuppetPartTransform = {
   x?: number;
   y?: number;
   /** Радианы. */
   rotation?: number;
+  /** Default 1. */
+  scaleX?: number;
+  /** Default 1. */
+  scaleY?: number;
+  /** 0..1, default 1. */
+  opacity?: number;
 };
 
 export type PuppetKeyframe = {
@@ -149,6 +163,19 @@ export type PuppetAnimationData = {
   duration: number;
   loop: boolean;
   keys: PuppetKeyframe[];
+  /**
+   * Фиксированный AABB превью для этой анимации (union её ключей).
+   * Чтобы death не раздувал Idle/run.
+   */
+  view?: PuppetViewRect;
+};
+
+/** Фиксированный viewport превью в world-space (не bbox текущего кадра). */
+export type PuppetViewRect = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 };
 
 /** Cutout/puppet JSON: части + ключевые трансформы. */
@@ -157,6 +184,11 @@ export type PuppetData = {
     image: string;
     size: { w: number; h: number };
     scale: string;
+    /**
+     * Fallback viewport (каталог / если у анимации нет своего `view`).
+     * Предпочтительно — `animations[name].view`.
+     */
+    view?: PuppetViewRect;
   };
   parts: Record<string, PuppetPartData>;
   animations: Record<string, PuppetAnimationData>;
@@ -167,12 +199,15 @@ export type PuppetData = {
   dynamicColor?: string;
 };
 
-/** Абсолютная поза куска после sample (pivot в мире + угол). */
+/** Абсолютная поза куска после sample (pivot в мире + угол + scale). */
 export type PuppetPartPose = {
   name: string;
   x: number;
   y: number;
   rotation: number;
+  scaleX: number;
+  scaleY: number;
+  opacity: number;
   z: number;
   frame: { x: number; y: number; w: number; h: number };
   pivot: { x: number; y: number };

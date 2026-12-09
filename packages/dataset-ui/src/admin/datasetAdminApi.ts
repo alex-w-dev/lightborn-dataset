@@ -181,7 +181,11 @@ export const datasetAdminApi = {
       `/admin/sprites/${encodeURIComponent(id)}`,
     ),
   listPuppetsS3: () => api.get<{ files: string[] }>("/admin/puppets/s3"),
-  createPuppet: (body: { id: string; description?: string }) =>
+  createPuppet: (body: {
+    id: string;
+    description?: string;
+    tags?: string[];
+  }) =>
     api.post<{ ok: true; puppet: { id: string; description: string } }>(
       "/admin/puppets",
       body,

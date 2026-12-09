@@ -125,6 +125,11 @@ export type RemapDynamicColorOptions = {
    * Макс. насыщенность пикселя в gray-режиме (коричневое не трогаем; по умолчанию 0.22).
    */
   maxGraySaturation?: number;
+  /**
+   * 1 = пиксель в зоне remap; длина width*height.
+   * Без маски — весь кадр.
+   */
+  mask?: Uint8Array;
 };
 
 function clampByte(v: number): number {
@@ -160,8 +165,13 @@ export function remapImageDataDynamicColor(
   const tgt = rgbToHsl(tgtRgb.r, tgtRgb.g, tgtRgb.b);
   const grayKey = src.s <= grayKeySat;
   const data = imageData.data;
+  const mask = options?.mask;
 
   for (let i = 0; i < data.length; i += 4) {
+    if (mask) {
+      const px = (i / 4) | 0;
+      if (mask[px] === 0) continue;
+    }
     const a = data[i + 3]!;
     if (a === 0) continue;
     const r = data[i]!;

@@ -44,6 +44,7 @@ import {
 } from "react";
 import { Link, useParams } from "react-router-dom";
 import { detectPngRectangles } from "../sprites/detect-png-rectangles";
+import ChangeAtlasColorDialog from "./ChangeAtlasColorDialog";
 import { datasetAdminApi as adminApi } from "./datasetAdminApi";
 
 /** Популярные team-цвета для Preview remap. */
@@ -110,6 +111,7 @@ export default function AdminSpriteEditor() {
     string | null
   >(null);
   const [colorHelpOpen, setColorHelpOpen] = useState(false);
+  const [changeColorOpen, setChangeColorOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const atlasViewportRef = useRef<HTMLDivElement | null>(null);
@@ -697,6 +699,14 @@ export default function AdminSpriteEditor() {
             if (file) void uploadAtlas(file);
           }}
         />
+        <Button
+          size="small"
+          variant="outlined"
+          disabled={busy || !atlasSrc}
+          onClick={() => setChangeColorOpen(true)}
+        >
+          Change color
+        </Button>
         <Button size="small" disabled={busy} onClick={() => void runAutodetect()}>
           Autodetect
         </Button>
@@ -1500,6 +1510,33 @@ export default function AdminSpriteEditor() {
           />
         )}
       </Paper>
+
+      <ChangeAtlasColorDialog
+        open={changeColorOpen}
+        onClose={() => setChangeColorOpen(false)}
+        atlasSrc={atlasSrc}
+        palette={PREVIEW_REMAP_COLORS}
+        onSave={async (file) => {
+          setBusy(true);
+          setBanner(null);
+          try {
+            await adminApi.uploadSpriteAtlas(id, file);
+            if (atlasLocalUrl) URL.revokeObjectURL(atlasLocalUrl);
+            const local = URL.createObjectURL(file);
+            setAtlasLocalUrl(local);
+            setCacheBust(Date.now());
+            setBanner({ severity: "success", text: "Atlas color updated" });
+          } catch (err: unknown) {
+            setBanner({
+              severity: "error",
+              text: err instanceof Error ? err.message : String(err),
+            });
+            throw err;
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
     </Stack>
   );
 }

@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { gameIconImgKind } from "@l-fight/dataset";
 import { datasetAdminApi as adminApi } from "./datasetAdminApi";
+import { ListPaginationBar, useListPagination } from "./listPagination";
 
 type SearchType =
   | "icons"
@@ -97,7 +98,7 @@ export default function AdminDatasetSearch() {
       const { data } = await adminApi.searchDataset({
         q: trimmed,
         types: selected,
-        limit: 50,
+        limit: 100,
       });
       setItems(data.items);
       setTotal(data.total);
@@ -125,6 +126,16 @@ export default function AdminDatasetSearch() {
     return types.map((t) => TYPE_LABEL[t]).join(", ");
   }, [allTypesSelected, types]);
 
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalPages,
+    total: pageTotal,
+    pagedItems,
+  } = useListPagination(items);
+
   const toggleType = (type: SearchType) => {
     setTypes((prev) => {
       if (prev.includes(type)) {
@@ -138,6 +149,7 @@ export default function AdminDatasetSearch() {
   const onSubmit = () => {
     const trimmed = q.trim();
     setSearchParams(trimmed ? { q: trimmed } : {});
+    setPage(1);
     void runSearch(trimmed, types);
   };
 
@@ -217,8 +229,19 @@ export default function AdminDatasetSearch() {
         </Typography>
       )}
 
+      {items.length > 0 ? (
+        <ListPaginationBar
+          page={page}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          total={pageTotal}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
+      ) : null}
+
       <Stack spacing={1}>
-        {items.map((hit) => (
+        {pagedItems.map((hit) => (
           <Paper key={`${hit.type}:${hit.id}`} sx={{ p: 1.5 }}>
             <Stack
               direction={{ xs: "column", sm: "row" }}

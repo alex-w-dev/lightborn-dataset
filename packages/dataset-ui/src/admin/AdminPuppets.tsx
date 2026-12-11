@@ -25,6 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   PUPPET_ID_RE,
+  dragonbonesExportToPuppet,
   normalizeHexColor,
   parsePuppetData,
   remapCanvasDynamicColor,
@@ -39,6 +40,11 @@ import { datasetAdminApi as adminApi } from "./datasetAdminApi";
 import { ListPaginationBar, useListPagination } from "./listPagination";
 import { bakeDerotatedAtlasFile } from "./spine-bake-atlas";
 import { drawPuppetPart } from "./puppet-draw";
+import {
+  loadDragonBonesZipCandidate,
+  scanDragonBonesZip,
+  type DragonBonesZipCandidate,
+} from "./dragonbones-zip";
 import {
   loadSpineZipCandidate,
   scanSpineZip,
@@ -64,7 +70,43 @@ type SpinePickState = {
   previewAnim: string;
   previewLoading: boolean;
   previewError: string | null;
+  importId: string;
+  importDesc: string;
+  importTags: string;
+  metaError: string | null;
 };
+
+type DbImportPreview = {
+  puppet: PuppetData;
+  atlasUrl: string;
+  atlasFile: File;
+  warnings: string[];
+  skeletonName: string;
+  armatureName: string;
+};
+
+type DbPickState = {
+  file: File;
+  candidates: DragonBonesZipCandidate[];
+  selectedPath: string;
+  selectedArmature: string;
+  preview: DbImportPreview | null;
+  previewAnim: string;
+  previewLoading: boolean;
+  previewError: string | null;
+  importId: string;
+  importDesc: string;
+  importTags: string;
+  metaError: string | null;
+};
+
+function suggestPuppetId(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return `pup_${slug || "import"}`;
+}
 
 const TEAM_PREVIEW_COLORS = [
   "#e53935",
@@ -96,6 +138,9 @@ export default function AdminPuppets() {
   const spineZipInputRef = useRef<HTMLInputElement>(null);
   const [spinePick, setSpinePick] = useState<SpinePickState | null>(null);
   const spinePreviewGen = useRef(0);
+  const dbZipInputRef = useRef<HTMLInputElement>(null);
+  const [dbPick, setDbPick] = useState<DbPickState | null>(null);
+  const dbPreviewGen = useRef(0);
 
   const pickSpineSkinName = (
     skeletonJson: unknown,
@@ -254,14 +299,6 @@ export default function AdminPuppets() {
   };
 
   const openSpineZipPicker = async (file: File) => {
-    const id = newId.trim();
-    if (!PUPPET_ID_RE.test(id)) {
-      setBanner({
-        severity: "error",
-        text: `Id must match ${PUPPET_ID_RE}`,
-      });
-      return;
-    }
     setBusy(true);
     setBanner(null);
     try {
@@ -288,6 +325,10 @@ export default function AdminPuppets() {
         previewAnim: "",
         previewLoading: true,
         previewError: null,
+        importId: suggestPuppetId(first.label),
+        importDesc: "",
+        importTags: "",
+        metaError: null,
       });
       void buildSpinePreview(file, first, selectedSkin, gen).catch(
         (err: unknown) => {
@@ -386,11 +427,18 @@ export default function AdminPuppets() {
 
   const confirmSpineImport = async () => {
     if (!spinePick?.preview) return;
-    const id = newId.trim();
+    const id = spinePick.importId.trim();
     if (!PUPPET_ID_RE.test(id)) {
-      setBanner({
-        severity: "error",
-        text: `Id must match ${PUPPET_ID_RE}`,
+      setSpinePick({
+        ...spinePick,
+        metaError: `Id must match ${PUPPET_ID_RE}`,
+      });
+      return;
+    }
+    if (rows.some((r) => r.id === id) || s3Ids.includes(id)) {
+      setSpinePick({
+        ...spinePick,
+        metaError: `Id already exists: ${id}`,
       });
       return;
     }
@@ -398,21 +446,19 @@ export default function AdminPuppets() {
       spinePick.preview;
     setBusy(true);
     setBanner(null);
+    setSpinePick({ ...spinePick, metaError: null });
     try {
       const desc =
-        newDesc.trim() ||
+        spinePick.importDesc.trim() ||
         `Spine import (${skeletonName}${skinName ? `, skin ${skinName}` : ""})`;
       await adminApi.createPuppet({
         id,
         description: desc,
-        tags: parseTagsInput(newTags),
+        tags: parseTagsInput(spinePick.importTags),
       });
       await adminApi.uploadPuppetAtlas(id, atlasFile);
       await adminApi.putPuppetJson(id, puppet);
       closeSpinePick();
-      setNewId("pup_");
-      setNewDesc("");
-      setNewTags("");
       await reload();
       const warnText =
         warnings.length > 0
@@ -439,6 +485,247 @@ export default function AdminPuppets() {
 
   const selectedCandidate = spinePick?.candidates.find(
     (c) => c.skeletonPath === spinePick.selectedPath,
+  );
+
+  const revokeDbPreview = (preview: DbImportPreview | null) => {
+    if (preview?.atlasUrl) URL.revokeObjectURL(preview.atlasUrl);
+  };
+
+  const closeDbPick = () => {
+    dbPreviewGen.current += 1;
+    setDbPick((prev) => {
+      if (prev) revokeDbPreview(prev.preview);
+      return null;
+    });
+  };
+
+  const buildDbPreview = async (
+    file: File,
+    candidate: DragonBonesZipCandidate,
+    selectedArmature: string,
+    gen: number,
+  ) => {
+    const { skeletonJson, textureJson, pngBlob, skeletonName } =
+      await loadDragonBonesZipCandidate(file, candidate);
+    const { puppet, warnings, derotatePlan, armatureName } =
+      dragonbonesExportToPuppet({
+        skeletonJson,
+        textureJson,
+        armatureName: selectedArmature || undefined,
+      });
+    const atlasFile = await bakeDerotatedAtlasFile(pngBlob, derotatePlan);
+    if (gen !== dbPreviewGen.current) return;
+    const atlasUrl = URL.createObjectURL(atlasFile);
+    const animNames = Object.keys(puppet.animations);
+    const previewAnim = puppet.animations.Idle
+      ? "Idle"
+      : puppet.animations.idle
+        ? "idle"
+        : (animNames[0] ?? "");
+    setDbPick((prev) => {
+      if (!prev || gen !== dbPreviewGen.current) {
+        URL.revokeObjectURL(atlasUrl);
+        return prev;
+      }
+      revokeDbPreview(prev.preview);
+      return {
+        ...prev,
+        previewLoading: false,
+        previewError: null,
+        previewAnim,
+        preview: {
+          puppet,
+          atlasUrl,
+          atlasFile,
+          warnings,
+          skeletonName,
+          armatureName,
+        },
+      };
+    });
+  };
+
+  const openDbZipPicker = async (file: File) => {
+    setBusy(true);
+    setBanner(null);
+    try {
+      const { candidates } = await scanDragonBonesZip(file);
+      if (!candidates.length) {
+        throw new Error(
+          "No importable DragonBones export in zip. Need *_ske.json + *_tex.json + png.",
+        );
+      }
+      const first = candidates[0]!;
+      const selectedArmature = first.armatureNames[0] ?? "";
+      const gen = ++dbPreviewGen.current;
+      setDbPick({
+        file,
+        candidates,
+        selectedPath: first.skeletonPath,
+        selectedArmature,
+        preview: null,
+        previewAnim: "",
+        previewLoading: true,
+        previewError: null,
+        importId: suggestPuppetId(selectedArmature || first.label),
+        importDesc: "",
+        importTags: "",
+        metaError: null,
+      });
+      void buildDbPreview(file, first, selectedArmature, gen).catch(
+        (err: unknown) => {
+          if (gen !== dbPreviewGen.current) return;
+          setDbPick((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  previewLoading: false,
+                  previewError:
+                    err instanceof Error ? err.message : String(err),
+                  preview: null,
+                }
+              : prev,
+          );
+        },
+      );
+    } catch (err: unknown) {
+      setBanner({
+        severity: "error",
+        text: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const selectDbCandidate = (path: string) => {
+    if (!dbPick) return;
+    const c = dbPick.candidates.find((x) => x.skeletonPath === path);
+    if (!c) return;
+    const selectedArmature = c.armatureNames[0] ?? "";
+    const gen = ++dbPreviewGen.current;
+    revokeDbPreview(dbPick.preview);
+    setDbPick({
+      ...dbPick,
+      selectedPath: path,
+      selectedArmature,
+      preview: null,
+      previewAnim: "",
+      previewLoading: true,
+      previewError: null,
+    });
+    void buildDbPreview(dbPick.file, c, selectedArmature, gen).catch(
+      (err: unknown) => {
+        if (gen !== dbPreviewGen.current) return;
+        setDbPick((prev) =>
+          prev
+            ? {
+                ...prev,
+                previewLoading: false,
+                previewError:
+                  err instanceof Error ? err.message : String(err),
+                preview: null,
+              }
+            : prev,
+        );
+      },
+    );
+  };
+
+  const selectDbArmature = (selectedArmature: string) => {
+    if (!dbPick) return;
+    const c = dbPick.candidates.find(
+      (x) => x.skeletonPath === dbPick.selectedPath,
+    );
+    if (!c) return;
+    const gen = ++dbPreviewGen.current;
+    revokeDbPreview(dbPick.preview);
+    setDbPick({
+      ...dbPick,
+      selectedArmature,
+      preview: null,
+      previewAnim: "",
+      previewLoading: true,
+      previewError: null,
+    });
+    void buildDbPreview(dbPick.file, c, selectedArmature, gen).catch(
+      (err: unknown) => {
+        if (gen !== dbPreviewGen.current) return;
+        setDbPick((prev) =>
+          prev
+            ? {
+                ...prev,
+                previewLoading: false,
+                previewError:
+                  err instanceof Error ? err.message : String(err),
+                preview: null,
+              }
+            : prev,
+        );
+      },
+    );
+  };
+
+  const confirmDbImport = async () => {
+    if (!dbPick?.preview) return;
+    const id = dbPick.importId.trim();
+    if (!PUPPET_ID_RE.test(id)) {
+      setDbPick({
+        ...dbPick,
+        metaError: `Id must match ${PUPPET_ID_RE}`,
+      });
+      return;
+    }
+    if (rows.some((r) => r.id === id) || s3Ids.includes(id)) {
+      setDbPick({
+        ...dbPick,
+        metaError: `Id already exists: ${id}`,
+      });
+      return;
+    }
+    const { puppet, atlasFile, warnings, skeletonName, armatureName } =
+      dbPick.preview;
+    setBusy(true);
+    setBanner(null);
+    setDbPick({ ...dbPick, metaError: null });
+    try {
+      const desc =
+        dbPick.importDesc.trim() ||
+        `DragonBones import (${skeletonName}, armature ${armatureName})`;
+      await adminApi.createPuppet({
+        id,
+        description: desc,
+        tags: parseTagsInput(dbPick.importTags),
+      });
+      await adminApi.uploadPuppetAtlas(id, atlasFile);
+      await adminApi.putPuppetJson(id, puppet);
+      closeDbPick();
+      await reload();
+      const warnText =
+        warnings.length > 0
+          ? ` Warnings: ${warnings.slice(0, 4).join("; ")}${
+              warnings.length > 4 ? ` (+${warnings.length - 4})` : ""
+            }`
+          : "";
+      setBanner({
+        severity: "success",
+        text: `Imported ${id}: ${Object.keys(puppet.parts).length} parts, ${
+          Object.keys(puppet.animations).length
+        } anims.${warnText}`,
+      });
+      navigate(`/puppets/${encodeURIComponent(id)}`);
+    } catch (err: unknown) {
+      setBanner({
+        severity: "error",
+        text: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const selectedDbCandidate = dbPick?.candidates.find(
+    (c) => c.skeletonPath === dbPick.selectedPath,
   );
 
   const saveMeta = async (
@@ -493,54 +780,83 @@ export default function AdminPuppets() {
       )}
 
       <Paper sx={{ p: 2 }}>
-        <Stack direction={{ xs: "column", md: "row" }} spacing={1}>
-          <TextField
-            size="small"
-            label="id"
-            value={newId}
-            onChange={(e) => setNewId(e.target.value)}
-            helperText="pup_name"
-          />
-          <TextField
-            size="small"
-            label="description"
-            value={newDesc}
-            onChange={(e) => setNewDesc(e.target.value)}
-            sx={{ flex: 1 }}
-          />
-          <TextField
-            size="small"
-            label="tags"
-            value={newTags}
-            onChange={(e) => setNewTags(e.target.value)}
-            placeholder="character, robot, plant"
-            sx={{ flex: 1 }}
-          />
-          <Button
-            variant="contained"
-            disabled={busy}
-            onClick={() => void createPuppet()}
-          >
-            Create
-          </Button>
-          <Button
-            variant="outlined"
-            disabled={busy}
-            onClick={() => spineZipInputRef.current?.click()}
-          >
-            Import from Spine
-          </Button>
-          <input
-            ref={spineZipInputRef}
-            type="file"
-            accept=".zip,application/zip"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) void openSpineZipPicker(file);
-            }}
-          />
+        <Stack spacing={1.5}>
+          <Stack direction={{ xs: "column", md: "row" }} spacing={1}>
+            <TextField
+              size="small"
+              label="id"
+              value={newId}
+              onChange={(e) => setNewId(e.target.value)}
+              helperText="pup_name · только для Create"
+            />
+            <TextField
+              size="small"
+              label="description"
+              value={newDesc}
+              onChange={(e) => setNewDesc(e.target.value)}
+              sx={{ flex: 1 }}
+            />
+            <TextField
+              size="small"
+              label="tags"
+              value={newTags}
+              onChange={(e) => setNewTags(e.target.value)}
+              placeholder="character, robot, plant"
+              sx={{ flex: 1 }}
+            />
+            <Button
+              variant="contained"
+              disabled={busy}
+              onClick={() => void createPuppet()}
+            >
+              Create
+            </Button>
+          </Stack>
+          <Stack direction="row" spacing={1} flexWrap="wrap">
+            <Button
+              variant="outlined"
+              disabled={busy}
+              onClick={() => spineZipInputRef.current?.click()}
+            >
+              Import from Spine
+            </Button>
+            <input
+              ref={spineZipInputRef}
+              type="file"
+              accept=".zip,application/zip"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void openSpineZipPicker(file);
+              }}
+            />
+            <Button
+              variant="outlined"
+              disabled={busy}
+              onClick={() => dbZipInputRef.current?.click()}
+            >
+              Import from DragonBones
+            </Button>
+            <input
+              ref={dbZipInputRef}
+              type="file"
+              accept=".zip,application/zip"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void openDbZipPicker(file);
+              }}
+            />
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ alignSelf: "center" }}
+            >
+              Zip → превью → id/description/tags в модалке
+            </Typography>
+          </Stack>
         </Stack>
       </Paper>
 
@@ -560,9 +876,51 @@ export default function AdminPuppets() {
             >
               <Stack spacing={2} sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="body2" color="text.secondary">
-                  Сначала превью локально (без S3). Id:{" "}
-                  <strong>{newId.trim()}</strong>
+                  Сначала превью локально (без S3). Id, description и tags —
+                  перед Import.
                 </Typography>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+                  <TextField
+                    size="small"
+                    label="id"
+                    value={spinePick.importId}
+                    onChange={(e) =>
+                      setSpinePick({
+                        ...spinePick,
+                        importId: e.target.value,
+                        metaError: null,
+                      })
+                    }
+                    error={Boolean(spinePick.metaError)}
+                    helperText={spinePick.metaError ?? "pup_name"}
+                    sx={{ minWidth: 160 }}
+                  />
+                  <TextField
+                    size="small"
+                    label="description"
+                    value={spinePick.importDesc}
+                    onChange={(e) =>
+                      setSpinePick({
+                        ...spinePick,
+                        importDesc: e.target.value,
+                      })
+                    }
+                    sx={{ flex: 1 }}
+                  />
+                  <TextField
+                    size="small"
+                    label="tags"
+                    value={spinePick.importTags}
+                    onChange={(e) =>
+                      setSpinePick({
+                        ...spinePick,
+                        importTags: e.target.value,
+                      })
+                    }
+                    placeholder="character, robot"
+                    sx={{ flex: 1 }}
+                  />
+                </Stack>
                 {spinePick.spineProjects.length > 0 && (
                   <Alert severity="info">
                     In zip also: {spinePick.spineProjects.join(", ")}
@@ -751,6 +1109,239 @@ export default function AdminPuppets() {
               Boolean(spinePick.previewError)
             }
             onClick={() => void confirmSpineImport()}
+          >
+            {busy ? "Importing…" : "Import"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(dbPick)}
+        onClose={() => (!busy ? closeDbPick() : undefined)}
+        fullWidth
+        maxWidth="md"
+      >
+        <DialogTitle>Choose DragonBones export</DialogTitle>
+        <DialogContent dividers>
+          {dbPick && (
+            <Stack
+              direction={{ xs: "column", md: "row" }}
+              spacing={2}
+              alignItems="stretch"
+            >
+              <Stack spacing={2} sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="body2" color="text.secondary">
+                  Превью локально (bake без костей). Id, description и tags —
+                  перед Import.
+                </Typography>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+                  <TextField
+                    size="small"
+                    label="id"
+                    value={dbPick.importId}
+                    onChange={(e) =>
+                      setDbPick({
+                        ...dbPick,
+                        importId: e.target.value,
+                        metaError: null,
+                      })
+                    }
+                    error={Boolean(dbPick.metaError)}
+                    helperText={dbPick.metaError ?? "pup_name"}
+                    sx={{ minWidth: 160 }}
+                  />
+                  <TextField
+                    size="small"
+                    label="description"
+                    value={dbPick.importDesc}
+                    onChange={(e) =>
+                      setDbPick({
+                        ...dbPick,
+                        importDesc: e.target.value,
+                      })
+                    }
+                    sx={{ flex: 1 }}
+                  />
+                  <TextField
+                    size="small"
+                    label="tags"
+                    value={dbPick.importTags}
+                    onChange={(e) =>
+                      setDbPick({
+                        ...dbPick,
+                        importTags: e.target.value,
+                      })
+                    }
+                    placeholder="character, robot"
+                    sx={{ flex: 1 }}
+                  />
+                </Stack>
+                <FormControl>
+                  <Typography variant="subtitle2" gutterBottom>
+                    Export
+                  </Typography>
+                  <RadioGroup
+                    value={dbPick.selectedPath}
+                    onChange={(e) => selectDbCandidate(e.target.value)}
+                  >
+                    {dbPick.candidates.map((c) => (
+                      <FormControlLabel
+                        key={c.skeletonPath}
+                        value={c.skeletonPath}
+                        control={<Radio />}
+                        label={
+                          <Box sx={{ py: 0.5 }}>
+                            <Typography variant="body2" fontWeight={600}>
+                              {c.label}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              {c.skeletonPath} · {c.boneCount} bones ·{" "}
+                              {c.animNames.length
+                                ? c.animNames.join(", ")
+                                : "no anims"}
+                            </Typography>
+                          </Box>
+                        }
+                      />
+                    ))}
+                  </RadioGroup>
+                </FormControl>
+                {selectedDbCandidate &&
+                  selectedDbCandidate.armatureNames.length > 1 && (
+                    <FormControl>
+                      <Typography variant="subtitle2" gutterBottom>
+                        Armature
+                      </Typography>
+                      <RadioGroup
+                        value={dbPick.selectedArmature}
+                        onChange={(e) => selectDbArmature(e.target.value)}
+                      >
+                        {selectedDbCandidate.armatureNames.map((name) => (
+                          <FormControlLabel
+                            key={name}
+                            value={name}
+                            control={<Radio size="small" />}
+                            label={name}
+                          />
+                        ))}
+                      </RadioGroup>
+                    </FormControl>
+                  )}
+              </Stack>
+
+              <Stack
+                spacing={1.5}
+                sx={{
+                  width: { xs: "100%", md: 280 },
+                  flexShrink: 0,
+                }}
+              >
+                <Typography variant="subtitle2">Preview</Typography>
+                <Box
+                  sx={{
+                    width: "100%",
+                    aspectRatio: "1",
+                    bgcolor: "action.hover",
+                    borderRadius: 1,
+                    border: "1px solid",
+                    borderColor: "divider",
+                    display: "grid",
+                    placeItems: "center",
+                    overflow: "hidden",
+                  }}
+                >
+                  {dbPick.previewLoading ? (
+                    <CircularProgress size={28} />
+                  ) : dbPick.previewError ? (
+                    <Typography
+                      variant="caption"
+                      color="error"
+                      sx={{ p: 1, textAlign: "center" }}
+                    >
+                      {dbPick.previewError}
+                    </Typography>
+                  ) : dbPick.preview ? (
+                    <SpineImportPlayPreview
+                      atlasSrc={dbPick.preview.atlasUrl}
+                      puppet={dbPick.preview.puppet}
+                      animName={
+                        dbPick.preview.puppet.animations[dbPick.previewAnim]
+                          ? dbPick.previewAnim
+                          : Object.keys(dbPick.preview.puppet.animations)[0] ??
+                            ""
+                      }
+                    />
+                  ) : (
+                    <Typography variant="caption" color="text.secondary">
+                      No preview
+                    </Typography>
+                  )}
+                </Box>
+                {dbPick.preview && (
+                  <>
+                    <FormControl size="small" fullWidth>
+                      <InputLabel id="db-preview-anim">Animation</InputLabel>
+                      <Select
+                        labelId="db-preview-anim"
+                        label="Animation"
+                        value={
+                          dbPick.preview.puppet.animations[dbPick.previewAnim]
+                            ? dbPick.previewAnim
+                            : Object.keys(
+                                dbPick.preview.puppet.animations,
+                              )[0] ?? ""
+                        }
+                        onChange={(e) =>
+                          setDbPick({
+                            ...dbPick,
+                            previewAnim: String(e.target.value),
+                          })
+                        }
+                      >
+                        {Object.keys(dbPick.preview.puppet.animations).map(
+                          (name) => (
+                            <MenuItem key={name} value={name}>
+                              {name}
+                            </MenuItem>
+                          ),
+                        )}
+                      </Select>
+                    </FormControl>
+                    <Typography variant="caption" color="text.secondary">
+                      {Object.keys(dbPick.preview.puppet.parts).length} parts ·{" "}
+                      {Object.keys(dbPick.preview.puppet.animations).length}{" "}
+                      anims · armature {dbPick.preview.armatureName}
+                    </Typography>
+                    {dbPick.preview.warnings.length > 0 && (
+                      <Alert severity="warning" sx={{ py: 0 }}>
+                        {dbPick.preview.warnings.slice(0, 3).join("; ")}
+                        {dbPick.preview.warnings.length > 3
+                          ? ` (+${dbPick.preview.warnings.length - 3})`
+                          : ""}
+                      </Alert>
+                    )}
+                  </>
+                )}
+              </Stack>
+            </Stack>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={busy} onClick={closeDbPick}>
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            disabled={
+              busy ||
+              !dbPick?.preview ||
+              dbPick.previewLoading ||
+              Boolean(dbPick.previewError)
+            }
+            onClick={() => void confirmDbImport()}
           >
             {busy ? "Importing…" : "Import"}
           </Button>

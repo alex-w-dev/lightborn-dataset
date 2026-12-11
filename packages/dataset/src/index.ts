@@ -14,4 +14,5 @@ export * from "./utils/sprites";
 export * from "./utils/sprite-dynamic-color";
 export * from "./utils/puppets";
 export * from "./utils/spine-to-puppet";
+export * from "./utils/dragonbones-to-puppet";
 export * from "./utils/square-crop-rect";

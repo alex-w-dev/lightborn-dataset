@@ -1,5 +1,30 @@
 [
   {
+    "id": "pup_db_mecha_1004d",
+    "description": "Side-view olive-drab combat mecha with segmented grey joints, small blue-visor helmet and bulky chest plating. Wields a wide serrated energy sword with a cyan core and red tip; attacks leave orange fire slash trails. Idle stance, walk cycle, melee swings, skill bursts, hit react, death collapse and victory pose.",
+    "tags": [
+      "character",
+      "mecha",
+      "robot",
+      "dragonbones",
+      "demo",
+      "side-view",
+      "combat"
+    ]
+  },
+  {
+    "id": "pup_db_mecha_1406",
+    "description": "Side-view blue-grey heavy mecha with hard-surface armor, circular joint sockets and a glowing core on the torso. Carries a large rectangular railgun/cannon plus a boxy forearm launcher. Idle, walk, jump, aim stance, cannon attack, skill fire, hit react and death.",
+    "tags": [
+      "character",
+      "mecha",
+      "robot",
+      "dragonbones",
+      "demo",
+      "side-view"
+    ]
+  },
+  {
     "id": "pup_sw_alchemist_customer",
     "description": "Hooded cultist in a long split robe with hanging tail panels. Face hidden behind dark goggles with glowing white slits and a black lower mask; stony grey-brown head texture. Dark fantasy hand-drawn look.",
     "tags": [
